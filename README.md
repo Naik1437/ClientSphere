@@ -32,4 +32,4 @@ Migrations + seed run in the `migrate` one-shot service. Seed users: `{rep,manag
 - Auth: 15 min access JWT, rotating 7-day refresh tokens stored as SHA-256 hashes, reuse rejected, logout revokes.
 - RBAC: deny-by-default `requireRole`. Five roles: SALES_REP, SALES_MANAGER, MARKETING, SUPPORT, ADMIN.
 - Integrations (email, calendar, telephony) are **sandbox/mock adapters**; lead capture and telephony webhooks are HMAC-signed, replay-windowed and idempotent.
-- Limitations: no CRM entities yet (Phase 2+); refresh-token reuse does not yet revoke the whole family; no rate limiting yet.
+- Limitations: refresh-token reuse does not yet revoke the whole family; rate limiting is fixed-window and fails open if Redis is down.

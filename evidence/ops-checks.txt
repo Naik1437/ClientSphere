@@ -1,0 +1,6 @@
+backup_restore_check: Organization 2/2, User 12/12, Lead 38/38, Contact 18/18, Company 12/12, Opportunity 18/18, AuditLog 293/293 -> RESTORE VALIDATED
+restart_persistence: restarted worker+redis+postgres; delayed (25s) job ran exactly once; task count=1 at +27s
+EXPLAIN (20,000 leads, one org): status filter -> Bitmap Index Scan Lead_orgId_status_idx, 1.8 ms; owner list (all rows same owner, low selectivity) -> Seq Scan 17.9 ms
+npm audit --omit=dev --audit-level=high: api 0 vulnerabilities (express 4.22.3, bullmq 5.81.6, zod 4.6.7); web: 0 high/critical after next 15.5.29 (before: 1 critical, 2 high)
+pytest: 13 passed, app coverage 99%; BENCH import_preview rows=5000 0.097 s; BENCH forecast rows=20000 0.156 s
+dashboard with 1,112 open opportunities: 18 ms (vitest BENCH)

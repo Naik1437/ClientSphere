@@ -1,0 +1,12 @@
+BEFORE fixes
+INC1 duplicate-import: rows named 'NoEmail Person 1336' = 2 (expected 1)
+INC2 wrong-assignment: lead.teamId==owner.teamId? f (expected t)
+INC3 failed-automation: run statuses = FAILED (expected DONE)
+INC4 inaccurate-forecast: dashboard open_count=999 vs real open=1104 (before bulk: 4)
+INC5 slow-reporting: dashboard latency with ~1100 opps = 334 ms
+AFTER fixes
+INC1 duplicate-import: rows named 'NoEmail Person 16700' = 1 (expected 1)
+INC2 wrong-assignment: lead.teamId==owner.teamId? t (expected t)
+INC3 failed-automation: run statuses = DONE (expected DONE)
+INC4 inaccurate-forecast: dashboard open_count=1114 vs real open=1114 (before bulk: 14)
+INC5 slow-reporting: dashboard latency with ~1100 opps = 191 ms (curl, end to end)
