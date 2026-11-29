@@ -57,7 +57,7 @@ export function crmRouter() {
     need(req.user!, "opportunities");
     res.json({ data: await db.pipeline.findMany({ where: { orgId: req.user!.org }, include: { stages: { orderBy: { position: "asc" } } } }) });
   }));
-  const oppShape = { title: z.string().trim().min(1).max(200), amount: z.number().min(0).max(1e9).optional(), companyId: uuid.optional(), contactId: uuid.optional(), closeDate: z.coerce.date().optional(), pipelineId: uuid.optional(), custom: z.record(z.unknown()).optional(), ownerId: uuid.optional(), teamId: uuid.optional() };
+  const oppShape = { title: z.string().trim().min(1).max(200), amount: z.number().min(0).max(1e9).optional(), companyId: uuid.optional(), contactId: uuid.optional(), closeDate: z.coerce.date().optional(), pipelineId: uuid.optional(), custom: z.record(z.string(), z.unknown()).optional(), ownerId: uuid.optional(), teamId: uuid.optional() };
   const oppOut = (u: any, o: any) => redact(u, "opportunities", { ...o, amount: Number(o.amount) });
   const oppInc = { stage: true, company: { select: { id: true, name: true } }, contact: { select: { id: true, firstName: true, lastName: true } }, members: true };
   r.get("/opportunities", authenticate, ah(async (req, res) => {

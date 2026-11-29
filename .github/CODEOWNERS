@@ -1,0 +1,5 @@
+# Replace @OWNER with the real GitHub login(s) when the repository is created.
+*                         @OWNER
+/apps/api/prisma/         @OWNER
+/.github/                 @OWNER
+/docs/                    @OWNER

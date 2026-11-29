@@ -1,0 +1,12 @@
+# Production-like reverse proxy. Replace example.com; DNS A/AAAA records must point to this host.
+# Caddy provisions and renews TLS certificates automatically. Compose files are not changed:
+# run with `docker compose up -d` and `caddy run --config deploy/Caddyfile` (or the caddy image on the `edge` network).
+app.example.com {
+	encode zstd gzip
+	reverse_proxy localhost:3006
+}
+api.example.com {
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000"
+	reverse_proxy localhost:4006
+}

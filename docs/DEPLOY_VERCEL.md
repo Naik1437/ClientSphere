@@ -27,3 +27,30 @@ Nothing has been published. Deployment needs the owner's Vercel account, so it i
 ## Caveats
 - Hobby is non-commercial use only; fine for this assessment.
 - The handbook's "cloud VM, DNS, reverse proxy, backups" (STACK.11, GATE.01) is not satisfied by Vercel alone; flagged for the deployment phase.
+
+---
+## Phase 3 update (2026-11-29): what is prepared vs. verified
+
+### Daemons (worker)
+Vercel Daemons are documented as available on Hobby within monthly Active CPU / Provisioned Memory quotas (https://vercel.com/docs/daemons). Configuration is a top-level `daemons` key in `vercel.json` (`root`, `entrypoint` Dockerfile, `instances` per region). Candidate config for this repo (add to the **api project's** `vercel.json` after confirming the current schema in the docs and your quota):
+```json
+{ "daemons": { "worker": { "root": "apps/api", "entrypoint": "Dockerfile.worker", "instances": { "iad1": 1 } } } }
+```
+`apps/api/Dockerfile.worker` exists and is the same code that passed the compose tests. **UNVERIFIED**: no Vercel account/CLI is available here, the exact schema/quota numbers were not confirmed, and a daemon running 24/7 may exceed Hobby's monthly CPU/memory allowance. Fallback that costs nothing: run the worker only in Compose/VM, or use Vercel Cron to drain (not implemented).
+
+### Free-tier data services (must be validated by the owner; nothing was provisioned)
+| Need | Candidate | Check before relying on it |
+|---|---|---|
+| PostgreSQL | Neon free (Vercel Marketplace) | pooled URL for the app + direct URL for `prisma migrate deploy`; storage/compute-hours cap; short point-in-time history only |
+| Redis | Upstash free | daily command cap vs BullMQ polling/`drain`; TLS `rediss://`; BullMQ needs `maxRetriesPerRequest: null` (already set) |
+| HTTPS | Vercel-managed | automatic on `*.vercel.app` |
+| Backups | provider PITR + `scripts/backup_restore_check.sh` (works against any reachable Postgres via `pg_dump`) | retention on free plans |
+
+### 10-minute deployment path
+`.github/workflows/deploy-vercel.yml` (3 parallel jobs, `timeout-minutes: 10`, no-op without `VERCEL_TOKEN`). Expected steps: `vercel pull` -> `vercel build --prod` -> `vercel deploy --prebuilt`. Measured time: **not measured** (never run).
+
+### Blocking prerequisites (owner action)
+1. GitHub repository + Actions secrets (`VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID_WEB|API|INTEL`).
+2. Neon + Upstash created and attached; run `prisma migrate deploy` and the seed once with a secret `SEED_PASSWORD`.
+3. Set `WEBHOOK_SECRET`, `JWT_*`, `INTELLIGENCE_URL`, `CORS_ORIGIN`, `NEXT_PUBLIC_API_URL` per project.
+4. Confirm Hobby terms (non-commercial use) and Daemons quota.

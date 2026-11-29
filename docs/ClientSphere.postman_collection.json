@@ -1,0 +1,2066 @@
+{
+ "info": {
+  "name": "ClientSphere API",
+  "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+ },
+ "variable": [
+  {
+   "key": "baseUrl",
+   "value": "http://localhost:4006"
+  },
+  {
+   "key": "accessToken",
+   "value": ""
+  }
+ ],
+ "item": [
+  {
+   "name": "GET /health - Liveness",
+   "request": {
+    "method": "GET",
+    "header": [
+     {
+      "key": "content-type",
+      "value": "application/json"
+     }
+    ],
+    "url": {
+     "raw": "{{baseUrl}}/health",
+     "host": [
+      "{{baseUrl}}"
+     ],
+     "path": [
+      "health"
+     ]
+    }
+   }
+  },
+  {
+   "name": "GET /ready - Readiness (postgres",
+   "request": {
+    "method": "GET",
+    "header": [
+     {
+      "key": "content-type",
+      "value": "application/json"
+     }
+    ],
+    "url": {
+     "raw": "{{baseUrl}}/ready",
+     "host": [
+      "{{baseUrl}}"
+     ],
+     "path": [
+      "ready"
+     ]
+    }
+   }
+  },
+  {
+   "name": "GET /metrics - Prometheus text metrics (bearer METRICS_TOKEN if configured)",
+   "request": {
+    "method": "GET",
+    "header": [
+     {
+      "key": "content-type",
+      "value": "application/json"
+     }
+    ],
+    "url": {
+     "raw": "{{baseUrl}}/metrics",
+     "host": [
+      "{{baseUrl}}"
+     ],
+     "path": [
+      "metrics"
+     ]
+    }
+   }
+  },
+  {
+   "name": "POST /api/v1/auth/login - Login (org, email, password)",
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "content-type",
+      "value": "application/json"
+     }
+    ],
+    "url": {
+     "raw": "{{baseUrl}}/api/v1/auth/login",
+     "host": [
+      "{{baseUrl}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "auth",
+      "login"
+     ]
+    },
+    "body": {
+     "mode": "raw",
+     "raw": "{}"
+    }
+   }
+  },
+  {
+   "name": "POST /api/v1/auth/refresh - Rotate refresh token (reuse of a rotated token is rejected)",
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "content-type",
+      "value": "application/json"
+     }
+    ],
+    "url": {
+     "raw": "{{baseUrl}}/api/v1/auth/refresh",
+     "host": [
+      "{{baseUrl}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "auth",
+      "refresh"
+     ]
+    },
+    "body": {
+     "mode": "raw",
+     "raw": "{}"
+    }
+   }
+  },
+  {
+   "name": "POST /api/v1/auth/logout - Revoke refresh token",
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "content-type",
+      "value": "application/json"
+     }
+    ],
+    "url": {
+     "raw": "{{baseUrl}}/api/v1/auth/logout",
+     "host": [
+      "{{baseUrl}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "auth",
+      "logout"
+     ]
+    },
+    "body": {
+     "mode": "raw",
+     "raw": "{}"
+    }
+   }
+  },
+  {
+   "name": "GET /api/v1/me - Current claims",
+   "request": {
+    "method": "GET",
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "key": "token",
+       "value": "{{accessToken}}",
+       "type": "string"
+      }
+     ]
+    },
+    "header": [
+     {
+      "key": "content-type",
+      "value": "application/json"
+     }
+    ],
+    "url": {
+     "raw": "{{baseUrl}}/api/v1/me",
+     "host": [
+      "{{baseUrl}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "me"
+     ]
+    }
+   }
+  },
+  {
+   "name": "GET /api/v1/users - Org users (ADMIN",
+   "request": {
+    "method": "GET",
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "key": "token",
+       "value": "{{accessToken}}",
+       "type": "string"
+      }
+     ]
+    },
+    "header": [
+     {
+      "key": "content-type",
+      "value": "application/json"
+     }
+    ],
+    "url": {
+     "raw": "{{baseUrl}}/api/v1/users",
+     "host": [
+      "{{baseUrl}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "users"
+     ]
+    }
+   }
+  },
+  {
+   "name": "GET /api/v1/audit - Audit log (ADMIN)",
+   "request": {
+    "method": "GET",
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "key": "token",
+       "value": "{{accessToken}}",
+       "type": "string"
+      }
+     ]
+    },
+    "header": [
+     {
+      "key": "content-type",
+      "value": "application/json"
+     }
+    ],
+    "url": {
+     "raw": "{{baseUrl}}/api/v1/audit",
+     "host": [
+      "{{baseUrl}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "audit"
+     ]
+    }
+   }
+  },
+  {
+   "name": "GET /api/v1/leads - List leads (scope by role/team/owner/share)",
+   "request": {
+    "method": "GET",
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "key": "token",
+       "value": "{{accessToken}}",
+       "type": "string"
+      }
+     ]
+    },
+    "header": [
+     {
+      "key": "content-type",
+      "value": "application/json"
+     }
+    ],
+    "url": {
+     "raw": "{{baseUrl}}/api/v1/leads",
+     "host": [
+      "{{baseUrl}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "leads"
+     ]
+    }
+   }
+  },
+  {
+   "name": "POST /api/v1/leads - Create lead (scored by FastAPI; email-normalized dedupe)",
+   "request": {
+    "method": "POST",
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "key": "token",
+       "value": "{{accessToken}}",
+       "type": "string"
+      }
+     ]
+    },
+    "header": [
+     {
+      "key": "content-type",
+      "value": "application/json"
+     }
+    ],
+    "url": {
+     "raw": "{{baseUrl}}/api/v1/leads",
+     "host": [
+      "{{baseUrl}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "leads"
+     ]
+    },
+    "body": {
+     "mode": "raw",
+     "raw": "{}"
+    }
+   }
+  },
+  {
+   "name": "GET /api/v1/leads/{id} - Get lead",
+   "request": {
+    "method": "GET",
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "key": "token",
+       "value": "{{accessToken}}",
+       "type": "string"
+      }
+     ]
+    },
+    "header": [
+     {
+      "key": "content-type",
+      "value": "application/json"
+     }
+    ],
+    "url": {
+     "raw": "{{baseUrl}}/api/v1/leads/:id",
+     "host": [
+      "{{baseUrl}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "leads",
+      ":id"
+     ]
+    }
+   }
+  },
+  {
+   "name": "PATCH /api/v1/leads/{id} - Update (requires current revision; ownerId/teamId only MANAGER/ADMIN)",
+   "request": {
+    "method": "PATCH",
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "key": "token",
+       "value": "{{accessToken}}",
+       "type": "string"
+      }
+     ]
+    },
+    "header": [
+     {
+      "key": "content-type",
+      "value": "application/json"
+     }
+    ],
+    "url": {
+     "raw": "{{baseUrl}}/api/v1/leads/:id",
+     "host": [
+      "{{baseUrl}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "leads",
+      ":id"
+     ]
+    },
+    "body": {
+     "mode": "raw",
+     "raw": "{}"
+    }
+   }
+  },
+  {
+   "name": "DELETE /api/v1/leads/{id} - Delete",
+   "request": {
+    "method": "DELETE",
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "key": "token",
+       "value": "{{accessToken}}",
+       "type": "string"
+      }
+     ]
+    },
+    "header": [
+     {
+      "key": "content-type",
+      "value": "application/json"
+     }
+    ],
+    "url": {
+     "raw": "{{baseUrl}}/api/v1/leads/:id",
+     "host": [
+      "{{baseUrl}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "leads",
+      ":id"
+     ]
+    }
+   }
+  },
+  {
+   "name": "POST /api/v1/leads/{id}/score - Re-score via FastAPI",
+   "request": {
+    "method": "POST",
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "key": "token",
+       "value": "{{accessToken}}",
+       "type": "string"
+      }
+     ]
+    },
+    "header": [
+     {
+      "key": "content-type",
+      "value": "application/json"
+     }
+    ],
+    "url": {
+     "raw": "{{baseUrl}}/api/v1/leads/:id/score",
+     "host": [
+      "{{baseUrl}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "leads",
+      ":id",
+      "score"
+     ]
+    },
+    "body": {
+     "mode": "raw",
+     "raw": "{}"
+    }
+   }
+  },
+  {
+   "name": "GET /api/v1/contacts - List contacts",
+   "request": {
+    "method": "GET",
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "key": "token",
+       "value": "{{accessToken}}",
+       "type": "string"
+      }
+     ]
+    },
+    "header": [
+     {
+      "key": "content-type",
+      "value": "application/json"
+     }
+    ],
+    "url": {
+     "raw": "{{baseUrl}}/api/v1/contacts",
+     "host": [
+      "{{baseUrl}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "contacts"
+     ]
+    }
+   }
+  },
+  {
+   "name": "POST /api/v1/contacts - Create contact",
+   "request": {
+    "method": "POST",
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "key": "token",
+       "value": "{{accessToken}}",
+       "type": "string"
+      }
+     ]
+    },
+    "header": [
+     {
+      "key": "content-type",
+      "value": "application/json"
+     }
+    ],
+    "url": {
+     "raw": "{{baseUrl}}/api/v1/contacts",
+     "host": [
+      "{{baseUrl}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "contacts"
+     ]
+    },
+    "body": {
+     "mode": "raw",
+     "raw": "{}"
+    }
+   }
+  },
+  {
+   "name": "GET /api/v1/contacts/{id} - Contact with companies",
+   "request": {
+    "method": "GET",
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "key": "token",
+       "value": "{{accessToken}}",
+       "type": "string"
+      }
+     ]
+    },
+    "header": [
+     {
+      "key": "content-type",
+      "value": "application/json"
+     }
+    ],
+    "url": {
+     "raw": "{{baseUrl}}/api/v1/contacts/:id",
+     "host": [
+      "{{baseUrl}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "contacts",
+      ":id"
+     ]
+    }
+   }
+  },
+  {
+   "name": "PATCH /api/v1/contacts/{id} - Update (revision required; MARKETING cannot write phone)",
+   "request": {
+    "method": "PATCH",
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "key": "token",
+       "value": "{{accessToken}}",
+       "type": "string"
+      }
+     ]
+    },
+    "header": [
+     {
+      "key": "content-type",
+      "value": "application/json"
+     }
+    ],
+    "url": {
+     "raw": "{{baseUrl}}/api/v1/contacts/:id",
+     "host": [
+      "{{baseUrl}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "contacts",
+      ":id"
+     ]
+    },
+    "body": {
+     "mode": "raw",
+     "raw": "{}"
+    }
+   }
+  },
+  {
+   "name": "DELETE /api/v1/contacts/{id} - Delete",
+   "request": {
+    "method": "DELETE",
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "key": "token",
+       "value": "{{accessToken}}",
+       "type": "string"
+      }
+     ]
+    },
+    "header": [
+     {
+      "key": "content-type",
+      "value": "application/json"
+     }
+    ],
+    "url": {
+     "raw": "{{baseUrl}}/api/v1/contacts/:id",
+     "host": [
+      "{{baseUrl}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "contacts",
+      ":id"
+     ]
+    }
+   }
+  },
+  {
+   "name": "POST /api/v1/contacts/{id}/companies - Link contact to company (many-to-many)",
+   "request": {
+    "method": "POST",
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "key": "token",
+       "value": "{{accessToken}}",
+       "type": "string"
+      }
+     ]
+    },
+    "header": [
+     {
+      "key": "content-type",
+      "value": "application/json"
+     }
+    ],
+    "url": {
+     "raw": "{{baseUrl}}/api/v1/contacts/:id/companies",
+     "host": [
+      "{{baseUrl}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "contacts",
+      ":id",
+      "companies"
+     ]
+    },
+    "body": {
+     "mode": "raw",
+     "raw": "{}"
+    }
+   }
+  },
+  {
+   "name": "DELETE /api/v1/contacts/{id}/companies/{companyId} - Unlink",
+   "request": {
+    "method": "DELETE",
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "key": "token",
+       "value": "{{accessToken}}",
+       "type": "string"
+      }
+     ]
+    },
+    "header": [
+     {
+      "key": "content-type",
+      "value": "application/json"
+     }
+    ],
+    "url": {
+     "raw": "{{baseUrl}}/api/v1/contacts/:id/companies/:companyId",
+     "host": [
+      "{{baseUrl}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "contacts",
+      ":id",
+      "companies",
+      ":companyId"
+     ]
+    }
+   }
+  },
+  {
+   "name": "GET /api/v1/companies - List companies",
+   "request": {
+    "method": "GET",
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "key": "token",
+       "value": "{{accessToken}}",
+       "type": "string"
+      }
+     ]
+    },
+    "header": [
+     {
+      "key": "content-type",
+      "value": "application/json"
+     }
+    ],
+    "url": {
+     "raw": "{{baseUrl}}/api/v1/companies",
+     "host": [
+      "{{baseUrl}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "companies"
+     ]
+    }
+   }
+  },
+  {
+   "name": "POST /api/v1/companies - Create company (dedupe by normalized name)",
+   "request": {
+    "method": "POST",
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "key": "token",
+       "value": "{{accessToken}}",
+       "type": "string"
+      }
+     ]
+    },
+    "header": [
+     {
+      "key": "content-type",
+      "value": "application/json"
+     }
+    ],
+    "url": {
+     "raw": "{{baseUrl}}/api/v1/companies",
+     "host": [
+      "{{baseUrl}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "companies"
+     ]
+    },
+    "body": {
+     "mode": "raw",
+     "raw": "{}"
+    }
+   }
+  },
+  {
+   "name": "GET /api/v1/companies/{id} - Company with contacts",
+   "request": {
+    "method": "GET",
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "key": "token",
+       "value": "{{accessToken}}",
+       "type": "string"
+      }
+     ]
+    },
+    "header": [
+     {
+      "key": "content-type",
+      "value": "application/json"
+     }
+    ],
+    "url": {
+     "raw": "{{baseUrl}}/api/v1/companies/:id",
+     "host": [
+      "{{baseUrl}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "companies",
+      ":id"
+     ]
+    }
+   }
+  },
+  {
+   "name": "PATCH /api/v1/companies/{id} - Update",
+   "request": {
+    "method": "PATCH",
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "key": "token",
+       "value": "{{accessToken}}",
+       "type": "string"
+      }
+     ]
+    },
+    "header": [
+     {
+      "key": "content-type",
+      "value": "application/json"
+     }
+    ],
+    "url": {
+     "raw": "{{baseUrl}}/api/v1/companies/:id",
+     "host": [
+      "{{baseUrl}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "companies",
+      ":id"
+     ]
+    },
+    "body": {
+     "mode": "raw",
+     "raw": "{}"
+    }
+   }
+  },
+  {
+   "name": "DELETE /api/v1/companies/{id} - Delete",
+   "request": {
+    "method": "DELETE",
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "key": "token",
+       "value": "{{accessToken}}",
+       "type": "string"
+      }
+     ]
+    },
+    "header": [
+     {
+      "key": "content-type",
+      "value": "application/json"
+     }
+    ],
+    "url": {
+     "raw": "{{baseUrl}}/api/v1/companies/:id",
+     "host": [
+      "{{baseUrl}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "companies",
+      ":id"
+     ]
+    }
+   }
+  },
+  {
+   "name": "GET /api/v1/pipelines - Pipelines with ordered stages",
+   "request": {
+    "method": "GET",
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "key": "token",
+       "value": "{{accessToken}}",
+       "type": "string"
+      }
+     ]
+    },
+    "header": [
+     {
+      "key": "content-type",
+      "value": "application/json"
+     }
+    ],
+    "url": {
+     "raw": "{{baseUrl}}/api/v1/pipelines",
+     "host": [
+      "{{baseUrl}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "pipelines"
+     ]
+    }
+   }
+  },
+  {
+   "name": "GET /api/v1/opportunities - List opportunities (amount only for roles that can read them)",
+   "request": {
+    "method": "GET",
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "key": "token",
+       "value": "{{accessToken}}",
+       "type": "string"
+      }
+     ]
+    },
+    "header": [
+     {
+      "key": "content-type",
+      "value": "application/json"
+     }
+    ],
+    "url": {
+     "raw": "{{baseUrl}}/api/v1/opportunities",
+     "host": [
+      "{{baseUrl}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "opportunities"
+     ]
+    }
+   }
+  },
+  {
+   "name": "POST /api/v1/opportunities - Create (first stage)",
+   "request": {
+    "method": "POST",
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "key": "token",
+       "value": "{{accessToken}}",
+       "type": "string"
+      }
+     ]
+    },
+    "header": [
+     {
+      "key": "content-type",
+      "value": "application/json"
+     }
+    ],
+    "url": {
+     "raw": "{{baseUrl}}/api/v1/opportunities",
+     "host": [
+      "{{baseUrl}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "opportunities"
+     ]
+    },
+    "body": {
+     "mode": "raw",
+     "raw": "{}"
+    }
+   }
+  },
+  {
+   "name": "GET /api/v1/opportunities/{id} - Detail",
+   "request": {
+    "method": "GET",
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "key": "token",
+       "value": "{{accessToken}}",
+       "type": "string"
+      }
+     ]
+    },
+    "header": [
+     {
+      "key": "content-type",
+      "value": "application/json"
+     }
+    ],
+    "url": {
+     "raw": "{{baseUrl}}/api/v1/opportunities/:id",
+     "host": [
+      "{{baseUrl}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "opportunities",
+      ":id"
+     ]
+    }
+   }
+  },
+  {
+   "name": "PATCH /api/v1/opportunities/{id} - Update (stage via /move only)",
+   "request": {
+    "method": "PATCH",
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "key": "token",
+       "value": "{{accessToken}}",
+       "type": "string"
+      }
+     ]
+    },
+    "header": [
+     {
+      "key": "content-type",
+      "value": "application/json"
+     }
+    ],
+    "url": {
+     "raw": "{{baseUrl}}/api/v1/opportunities/:id",
+     "host": [
+      "{{baseUrl}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "opportunities",
+      ":id"
+     ]
+    },
+    "body": {
+     "mode": "raw",
+     "raw": "{}"
+    }
+   }
+  },
+  {
+   "name": "POST /api/v1/opportunities/{id}/move - Explicit stage transition (adjacent or Lost; Won/Lost terminal)",
+   "request": {
+    "method": "POST",
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "key": "token",
+       "value": "{{accessToken}}",
+       "type": "string"
+      }
+     ]
+    },
+    "header": [
+     {
+      "key": "content-type",
+      "value": "application/json"
+     }
+    ],
+    "url": {
+     "raw": "{{baseUrl}}/api/v1/opportunities/:id/move",
+     "host": [
+      "{{baseUrl}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "opportunities",
+      ":id",
+      "move"
+     ]
+    },
+    "body": {
+     "mode": "raw",
+     "raw": "{}"
+    }
+   }
+  },
+  {
+   "name": "POST /api/v1/opportunities/{id}/members - Add opportunity team member",
+   "request": {
+    "method": "POST",
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "key": "token",
+       "value": "{{accessToken}}",
+       "type": "string"
+      }
+     ]
+    },
+    "header": [
+     {
+      "key": "content-type",
+      "value": "application/json"
+     }
+    ],
+    "url": {
+     "raw": "{{baseUrl}}/api/v1/opportunities/:id/members",
+     "host": [
+      "{{baseUrl}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "opportunities",
+      ":id",
+      "members"
+     ]
+    },
+    "body": {
+     "mode": "raw",
+     "raw": "{}"
+    }
+   }
+  },
+  {
+   "name": "POST /api/v1/shares - Share a record read-only with a user",
+   "request": {
+    "method": "POST",
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "key": "token",
+       "value": "{{accessToken}}",
+       "type": "string"
+      }
+     ]
+    },
+    "header": [
+     {
+      "key": "content-type",
+      "value": "application/json"
+     }
+    ],
+    "url": {
+     "raw": "{{baseUrl}}/api/v1/shares",
+     "host": [
+      "{{baseUrl}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "shares"
+     ]
+    },
+    "body": {
+     "mode": "raw",
+     "raw": "{}"
+    }
+   }
+  },
+  {
+   "name": "DELETE /api/v1/shares - Unshare (query entity",
+   "request": {
+    "method": "DELETE",
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "key": "token",
+       "value": "{{accessToken}}",
+       "type": "string"
+      }
+     ]
+    },
+    "header": [
+     {
+      "key": "content-type",
+      "value": "application/json"
+     }
+    ],
+    "url": {
+     "raw": "{{baseUrl}}/api/v1/shares",
+     "host": [
+      "{{baseUrl}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "shares"
+     ]
+    }
+   }
+  },
+  {
+   "name": "POST /api/v1/activities - Log CALL/EMAIL/NOTE/FOLLOWUP against exactly one lead/contact/opportunity",
+   "request": {
+    "method": "POST",
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "key": "token",
+       "value": "{{accessToken}}",
+       "type": "string"
+      }
+     ]
+    },
+    "header": [
+     {
+      "key": "content-type",
+      "value": "application/json"
+     }
+    ],
+    "url": {
+     "raw": "{{baseUrl}}/api/v1/activities",
+     "host": [
+      "{{baseUrl}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "activities"
+     ]
+    },
+    "body": {
+     "mode": "raw",
+     "raw": "{}"
+    }
+   }
+  },
+  {
+   "name": "GET /api/v1/timeline/{entity}/{id} - Chronological activities and tasks",
+   "request": {
+    "method": "GET",
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "key": "token",
+       "value": "{{accessToken}}",
+       "type": "string"
+      }
+     ]
+    },
+    "header": [
+     {
+      "key": "content-type",
+      "value": "application/json"
+     }
+    ],
+    "url": {
+     "raw": "{{baseUrl}}/api/v1/timeline/:entity/:id",
+     "host": [
+      "{{baseUrl}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "timeline",
+      ":entity",
+      ":id"
+     ]
+    }
+   }
+  },
+  {
+   "name": "GET /api/v1/tasks - Scoped tasks",
+   "request": {
+    "method": "GET",
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "key": "token",
+       "value": "{{accessToken}}",
+       "type": "string"
+      }
+     ]
+    },
+    "header": [
+     {
+      "key": "content-type",
+      "value": "application/json"
+     }
+    ],
+    "url": {
+     "raw": "{{baseUrl}}/api/v1/tasks",
+     "host": [
+      "{{baseUrl}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "tasks"
+     ]
+    }
+   }
+  },
+  {
+   "name": "POST /api/v1/tasks - Create task",
+   "request": {
+    "method": "POST",
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "key": "token",
+       "value": "{{accessToken}}",
+       "type": "string"
+      }
+     ]
+    },
+    "header": [
+     {
+      "key": "content-type",
+      "value": "application/json"
+     }
+    ],
+    "url": {
+     "raw": "{{baseUrl}}/api/v1/tasks",
+     "host": [
+      "{{baseUrl}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "tasks"
+     ]
+    },
+    "body": {
+     "mode": "raw",
+     "raw": "{}"
+    }
+   }
+  },
+  {
+   "name": "PATCH /api/v1/tasks/{id} - OPEN -> DONE (DONE is terminal)",
+   "request": {
+    "method": "PATCH",
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "key": "token",
+       "value": "{{accessToken}}",
+       "type": "string"
+      }
+     ]
+    },
+    "header": [
+     {
+      "key": "content-type",
+      "value": "application/json"
+     }
+    ],
+    "url": {
+     "raw": "{{baseUrl}}/api/v1/tasks/:id",
+     "host": [
+      "{{baseUrl}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "tasks",
+      ":id"
+     ]
+    },
+    "body": {
+     "mode": "raw",
+     "raw": "{}"
+    }
+   }
+  },
+  {
+   "name": "GET /api/v1/custom-fields - Definitions",
+   "request": {
+    "method": "GET",
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "key": "token",
+       "value": "{{accessToken}}",
+       "type": "string"
+      }
+     ]
+    },
+    "header": [
+     {
+      "key": "content-type",
+      "value": "application/json"
+     }
+    ],
+    "url": {
+     "raw": "{{baseUrl}}/api/v1/custom-fields",
+     "host": [
+      "{{baseUrl}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "custom-fields"
+     ]
+    }
+   }
+  },
+  {
+   "name": "POST /api/v1/custom-fields - Define a typed custom field (ADMIN)",
+   "request": {
+    "method": "POST",
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "key": "token",
+       "value": "{{accessToken}}",
+       "type": "string"
+      }
+     ]
+    },
+    "header": [
+     {
+      "key": "content-type",
+      "value": "application/json"
+     }
+    ],
+    "url": {
+     "raw": "{{baseUrl}}/api/v1/custom-fields",
+     "host": [
+      "{{baseUrl}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "custom-fields"
+     ]
+    },
+    "body": {
+     "mode": "raw",
+     "raw": "{}"
+    }
+   }
+  },
+  {
+   "name": "POST /api/v1/imports/preview - Parse/normalize/validate CSV in FastAPI (no writes)",
+   "request": {
+    "method": "POST",
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "key": "token",
+       "value": "{{accessToken}}",
+       "type": "string"
+      }
+     ]
+    },
+    "header": [
+     {
+      "key": "content-type",
+      "value": "application/json"
+     }
+    ],
+    "url": {
+     "raw": "{{baseUrl}}/api/v1/imports/preview",
+     "host": [
+      "{{baseUrl}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "imports",
+      "preview"
+     ]
+    },
+    "body": {
+     "mode": "raw",
+     "raw": "{}"
+    }
+   }
+  },
+  {
+   "name": "POST /api/v1/imports/commit - Commit valid rows; idempotent per idempotencyKey; duplicates skipped",
+   "request": {
+    "method": "POST",
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "key": "token",
+       "value": "{{accessToken}}",
+       "type": "string"
+      }
+     ]
+    },
+    "header": [
+     {
+      "key": "content-type",
+      "value": "application/json"
+     }
+    ],
+    "url": {
+     "raw": "{{baseUrl}}/api/v1/imports/commit",
+     "host": [
+      "{{baseUrl}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "imports",
+      "commit"
+     ]
+    },
+    "body": {
+     "mode": "raw",
+     "raw": "{}"
+    }
+   }
+  },
+  {
+   "name": "GET /api/v1/automation/rules - Rules (MANAGER/ADMIN)",
+   "request": {
+    "method": "GET",
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "key": "token",
+       "value": "{{accessToken}}",
+       "type": "string"
+      }
+     ]
+    },
+    "header": [
+     {
+      "key": "content-type",
+      "value": "application/json"
+     }
+    ],
+    "url": {
+     "raw": "{{baseUrl}}/api/v1/automation/rules",
+     "host": [
+      "{{baseUrl}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "automation",
+      "rules"
+     ]
+    }
+   }
+  },
+  {
+   "name": "POST /api/v1/automation/rules - Create rule (trigger",
+   "request": {
+    "method": "POST",
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "key": "token",
+       "value": "{{accessToken}}",
+       "type": "string"
+      }
+     ]
+    },
+    "header": [
+     {
+      "key": "content-type",
+      "value": "application/json"
+     }
+    ],
+    "url": {
+     "raw": "{{baseUrl}}/api/v1/automation/rules",
+     "host": [
+      "{{baseUrl}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "automation",
+      "rules"
+     ]
+    },
+    "body": {
+     "mode": "raw",
+     "raw": "{}"
+    }
+   }
+  },
+  {
+   "name": "PATCH /api/v1/automation/rules/{id} - Enable/disable",
+   "request": {
+    "method": "PATCH",
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "key": "token",
+       "value": "{{accessToken}}",
+       "type": "string"
+      }
+     ]
+    },
+    "header": [
+     {
+      "key": "content-type",
+      "value": "application/json"
+     }
+    ],
+    "url": {
+     "raw": "{{baseUrl}}/api/v1/automation/rules/:id",
+     "host": [
+      "{{baseUrl}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "automation",
+      "rules",
+      ":id"
+     ]
+    },
+    "body": {
+     "mode": "raw",
+     "raw": "{}"
+    }
+   }
+  },
+  {
+   "name": "DELETE /api/v1/automation/rules/{id} - Delete",
+   "request": {
+    "method": "DELETE",
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "key": "token",
+       "value": "{{accessToken}}",
+       "type": "string"
+      }
+     ]
+    },
+    "header": [
+     {
+      "key": "content-type",
+      "value": "application/json"
+     }
+    ],
+    "url": {
+     "raw": "{{baseUrl}}/api/v1/automation/rules/:id",
+     "host": [
+      "{{baseUrl}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "automation",
+      "rules",
+      ":id"
+     ]
+    }
+   }
+  },
+  {
+   "name": "GET /api/v1/automation/runs - Execution history (DONE",
+   "request": {
+    "method": "GET",
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "key": "token",
+       "value": "{{accessToken}}",
+       "type": "string"
+      }
+     ]
+    },
+    "header": [
+     {
+      "key": "content-type",
+      "value": "application/json"
+     }
+    ],
+    "url": {
+     "raw": "{{baseUrl}}/api/v1/automation/runs",
+     "host": [
+      "{{baseUrl}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "automation",
+      "runs"
+     ]
+    }
+   }
+  },
+  {
+   "name": "POST /api/v1/automation/runs/{id}/retry - Controlled recovery of a FAILED run",
+   "request": {
+    "method": "POST",
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "key": "token",
+       "value": "{{accessToken}}",
+       "type": "string"
+      }
+     ]
+    },
+    "header": [
+     {
+      "key": "content-type",
+      "value": "application/json"
+     }
+    ],
+    "url": {
+     "raw": "{{baseUrl}}/api/v1/automation/runs/:id/retry",
+     "host": [
+      "{{baseUrl}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "automation",
+      "runs",
+      ":id",
+      "retry"
+     ]
+    },
+    "body": {
+     "mode": "raw",
+     "raw": "{}"
+    }
+   }
+  },
+  {
+   "name": "GET /api/v1/dashboard - Role-scoped aggregates + Decimal forecast (strings)",
+   "request": {
+    "method": "GET",
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "key": "token",
+       "value": "{{accessToken}}",
+       "type": "string"
+      }
+     ]
+    },
+    "header": [
+     {
+      "key": "content-type",
+      "value": "application/json"
+     }
+    ],
+    "url": {
+     "raw": "{{baseUrl}}/api/v1/dashboard",
+     "host": [
+      "{{baseUrl}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "dashboard"
+     ]
+    }
+   }
+  },
+  {
+   "name": "GET /api/v1/analytics/conversion - Stage conversion from audited moves (MANAGER/ADMIN)",
+   "request": {
+    "method": "GET",
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "key": "token",
+       "value": "{{accessToken}}",
+       "type": "string"
+      }
+     ]
+    },
+    "header": [
+     {
+      "key": "content-type",
+      "value": "application/json"
+     }
+    ],
+    "url": {
+     "raw": "{{baseUrl}}/api/v1/analytics/conversion",
+     "host": [
+      "{{baseUrl}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "analytics",
+      "conversion"
+     ]
+    }
+   }
+  },
+  {
+   "name": "GET /api/v1/analytics/lead-priority - Explainable lead priority ranking",
+   "request": {
+    "method": "GET",
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "key": "token",
+       "value": "{{accessToken}}",
+       "type": "string"
+      }
+     ]
+    },
+    "header": [
+     {
+      "key": "content-type",
+      "value": "application/json"
+     }
+    ],
+    "url": {
+     "raw": "{{baseUrl}}/api/v1/analytics/lead-priority",
+     "host": [
+      "{{baseUrl}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "analytics",
+      "lead-priority"
+     ]
+    }
+   }
+  },
+  {
+   "name": "GET /api/v1/integrations - Integration status (MANAGER/ADMIN); adapters are sandbox/mock",
+   "request": {
+    "method": "GET",
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "key": "token",
+       "value": "{{accessToken}}",
+       "type": "string"
+      }
+     ]
+    },
+    "header": [
+     {
+      "key": "content-type",
+      "value": "application/json"
+     }
+    ],
+    "url": {
+     "raw": "{{baseUrl}}/api/v1/integrations",
+     "host": [
+      "{{baseUrl}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "integrations"
+     ]
+    }
+   }
+  },
+  {
+   "name": "POST /api/v1/integrations/email/send - Sandbox email; requires contact.consentEmail; idempotent",
+   "request": {
+    "method": "POST",
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "key": "token",
+       "value": "{{accessToken}}",
+       "type": "string"
+      }
+     ]
+    },
+    "header": [
+     {
+      "key": "content-type",
+      "value": "application/json"
+     }
+    ],
+    "url": {
+     "raw": "{{baseUrl}}/api/v1/integrations/email/send",
+     "host": [
+      "{{baseUrl}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "integrations",
+      "email",
+      "send"
+     ]
+    },
+    "body": {
+     "mode": "raw",
+     "raw": "{}"
+    }
+   }
+  },
+  {
+   "name": "POST /api/v1/integrations/calendar/events - Sandbox calendar event -> due task + follow-up activity",
+   "request": {
+    "method": "POST",
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "key": "token",
+       "value": "{{accessToken}}",
+       "type": "string"
+      }
+     ]
+    },
+    "header": [
+     {
+      "key": "content-type",
+      "value": "application/json"
+     }
+    ],
+    "url": {
+     "raw": "{{baseUrl}}/api/v1/integrations/calendar/events",
+     "host": [
+      "{{baseUrl}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "integrations",
+      "calendar",
+      "events"
+     ]
+    },
+    "body": {
+     "mode": "raw",
+     "raw": "{}"
+    }
+   }
+  },
+  {
+   "name": "POST /api/v1/integrations/lead-capture/{orgId} - Signed external lead capture (consent=true required; eventId idempotent)",
+   "request": {
+    "method": "POST",
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "key": "token",
+       "value": "{{accessToken}}",
+       "type": "string"
+      }
+     ]
+    },
+    "header": [
+     {
+      "key": "content-type",
+      "value": "application/json"
+     }
+    ],
+    "url": {
+     "raw": "{{baseUrl}}/api/v1/integrations/lead-capture/:orgId",
+     "host": [
+      "{{baseUrl}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "integrations",
+      "lead-capture",
+      ":orgId"
+     ]
+    },
+    "body": {
+     "mode": "raw",
+     "raw": "{}"
+    }
+   }
+  },
+  {
+   "name": "POST /api/v1/integrations/telephony/webhook/{orgId} - Signed telephony mock webhook; logs CALL on matching contact",
+   "request": {
+    "method": "POST",
+    "auth": {
+     "type": "bearer",
+     "bearer": [
+      {
+       "key": "token",
+       "value": "{{accessToken}}",
+       "type": "string"
+      }
+     ]
+    },
+    "header": [
+     {
+      "key": "content-type",
+      "value": "application/json"
+     }
+    ],
+    "url": {
+     "raw": "{{baseUrl}}/api/v1/integrations/telephony/webhook/:orgId",
+     "host": [
+      "{{baseUrl}}"
+     ],
+     "path": [
+      "api",
+      "v1",
+      "integrations",
+      "telephony",
+      "webhook",
+      ":orgId"
+     ]
+    },
+    "body": {
+     "mode": "raw",
+     "raw": "{}"
+    }
+   }
+  }
+ ]
+}

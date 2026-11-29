@@ -1,0 +1,13 @@
+# A15 incident simulation: RCA and regression tests
+
+Reproduced with `scripts/repro_incidents.sh` against the running stack **before** fixes (2026-11-29), fixed, then re-run. Regression tests: `apps/api/test/phase3.test.ts` (INC1-INC5) and `services/intelligence/tests/`.
+
+| # | Incident | Reproduced (before) | Root cause | Fix | After | Regression test | Prevention |
+|---|---|---|---|---|---|---|---|
+| 1 | Duplicate import | Re-importing rows **without email** under a new idempotency key created 2 rows | Dedupe relied on `(orgId, emailKey)`; NULL keys never collide in PostgreSQL and the preview only matched by email | `csvimport.py`: no-email rows duplicate-match on exact normalized name (existing + in-file) | 1 row | INC1 | Keep a dedupe key for every importable entity; test null-key paths |
+| 2 | Wrong lead assignment | Manager assigned a lead to `rep2` (team Other); `lead.teamId` stayed the manager's team | Create/update defaulted `teamId` to the **caller's** team, not the owner's | `assertUserInOrg` returns owner's team; create/update derive `teamId` from the owner | `teamId == owner.teamId` | INC2 | Derive team from owner server-side; never trust caller context for ownership fields |
+| 3 | Failed automation | `lead.created` + `create_task` run ended `FAILED` | Action set `opportunityId = payload.id` (a **lead** id) -> FK violation; retries repeated the same permanent error | Payload carries `entity`; task gets `leadId` for leads; permanent errors use BullMQ `UnrecoverableError` (no pointless retries); `set_stage` on a lead trigger fails fast with a clear error | `DONE`, task linked to lead | INC3, INC3b | Typed event payloads; classify transient vs permanent failures |
+| 4 | Inaccurate forecast | With 1,114 open opportunities the dashboard reported 999 (cap) | Dashboard loaded `findMany(take: 1000)` of **all** opportunities (incl. closed) and forecast ran on that truncated list; float math | Aggregation moved to the database (`groupBy stage,closeDate`); FastAPI forecast uses `Decimal` and `count`-weighted rows | 1,114 = real | INC4 + pytest Decimal test | Never cap silently; aggregate in SQL; money in Decimal |
+| 5 | Slow reporting | 334 ms for ~1,100 rows and growing linearly (all rows serialized to Python) | Same `findMany` + per-row JSON to FastAPI | Grouped query (`(orgId, stageId)` index) + aggregated payload | 18 ms (test run, 1,112 opps); 191 ms end-to-end via curl incl. login-free HTTP and FastAPI | INC5 (asserts < 2 s and correctness) | Budgeted latency test at volume |
+
+Note: the capstone relationship-integrity/team-visibility scenario (A15.F06) is covered by `crm.test.ts` (team/tenant IDOR, share read-only, M:N links) and the composite-FK test in `phase3.test.ts`.

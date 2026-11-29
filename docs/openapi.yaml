@@ -1,0 +1,99 @@
+openapi: 3.0.3
+info:
+  title: ClientSphere API
+  version: 0.3.0
+  description: |
+    Multi-tenant CRM API. Synthetic data only. All /api/v1 routes except auth and signed webhooks need `Authorization: Bearer <accessToken>`.
+    Errors always use `{ "error": { "code": string, "requestId": string, ...extra } }`. Tenant (`orgId`) always comes from the token, never the request.
+    Collections: `?page` (>=1), `?limit` (1-100), `?q` (search). Responses: `{ data, page, limit, total }`.
+    Rate limits (Redis, per IP/minute): global 300, login 20 -> 429 + Retry-After.
+servers: [{ url: http://localhost:4006 }]
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer, bearerFormat: JWT }
+    webhookHmac: { type: apiKey, in: header, name: x-signature, description: "hex HMAC-SHA256(HMAC(WEBHOOK_SECRET, orgId), `${x-timestamp}.${rawBody}`); x-timestamp unix seconds, 5 min window" }
+  schemas:
+    Error: { type: object, properties: { error: { type: object, properties: { code: { type: string }, requestId: { type: string } } } } }
+    Page: { type: object, properties: { page: { type: integer }, limit: { type: integer }, total: { type: integer } } }
+    Lead: { type: object, properties: { id: { type: string, format: uuid }, name: { type: string }, email: { type: string }, status: { type: string, enum: [NEW, CONTACTED, QUALIFIED, UNQUALIFIED] }, score: { type: integer, nullable: true }, scoreExplain: { type: array, items: { type: object } }, revision: { type: integer } } }
+    Contact: { type: object, properties: { id: { type: string }, firstName: { type: string }, lastName: { type: string }, email: { type: string }, phone: { type: string, description: "omitted for MARKETING" }, consentEmail: { type: boolean }, revision: { type: integer } } }
+    Company: { type: object, properties: { id: { type: string }, name: { type: string }, industry: { type: string }, revision: { type: integer } } }
+    Opportunity: { type: object, properties: { id: { type: string }, title: { type: string }, amount: { type: number }, stageId: { type: string }, revision: { type: integer } } }
+  parameters:
+    id: { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    page: { name: page, in: query, schema: { type: integer, minimum: 1 } }
+    limit: { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+    q: { name: q, in: query, schema: { type: string, maxLength: 100 } }
+  responses:
+    Unauthorized: { description: Missing/invalid token, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    Forbidden: { description: Role lacks permission (deny by default), content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    NotFound: { description: Not found OR not visible to caller (no existence leak), content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    Conflict: { description: "duplicate | stale_revision | invalid_transition | already_linked", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    Invalid: { description: Validation failed, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    RateLimited: { description: Too many requests, headers: { Retry-After: { schema: { type: integer } } } }
+security: [{ bearer: [] }]
+paths:
+  /health: { get: { summary: Liveness, security: [], responses: { "200": { description: ok } } } }
+  /ready: { get: { summary: Readiness (postgres, redis, intelligence), security: [], responses: { "200": { description: ready }, "503": { description: degraded } } } }
+  /metrics: { get: { summary: Prometheus text metrics (bearer METRICS_TOKEN if configured), security: [], responses: { "200": { description: text } } } }
+  /api/v1/auth/login:
+    post:
+      summary: Login (org, email, password)
+      security: []
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [org, email, password], properties: { org: { type: string }, email: { type: string }, password: { type: string } } } } } }
+      responses: { "200": { description: accessToken (15m) + refreshToken (7d, rotating) }, "400": { $ref: "#/components/responses/Invalid" }, "401": { $ref: "#/components/responses/Unauthorized" }, "429": { $ref: "#/components/responses/RateLimited" } }
+  /api/v1/auth/refresh: { post: { summary: Rotate refresh token (reuse of a rotated token is rejected), security: [], requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { refreshToken: { type: string } } } } } }, responses: { "200": { description: new pair }, "401": { $ref: "#/components/responses/Unauthorized" } } } }
+  /api/v1/auth/logout: { post: { summary: Revoke refresh token, security: [], responses: { "204": { description: revoked } } } }
+  /api/v1/me: { get: { summary: Current claims, responses: { "200": { description: user }, "401": { $ref: "#/components/responses/Unauthorized" } } } }
+  /api/v1/users: { get: { summary: Org users (ADMIN, SALES_MANAGER), responses: { "200": { description: list }, "403": { $ref: "#/components/responses/Forbidden" } } } }
+  /api/v1/audit: { get: { summary: Audit log (ADMIN), responses: { "200": { description: list }, "403": { $ref: "#/components/responses/Forbidden" } } } }
+  /api/v1/leads:
+    get: { summary: List leads (scope by role/team/owner/share), parameters: [{ $ref: "#/components/parameters/page" }, { $ref: "#/components/parameters/limit" }, { $ref: "#/components/parameters/q" }, { name: status, in: query, schema: { type: string } }], responses: { "200": { description: page of leads }, "400": { $ref: "#/components/responses/Invalid" }, "403": { $ref: "#/components/responses/Forbidden" } } }
+    post: { summary: Create lead (scored by FastAPI; email-normalized dedupe), requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/Lead" } } } }, responses: { "201": { description: created }, "400": { $ref: "#/components/responses/Invalid" }, "409": { $ref: "#/components/responses/Conflict" } } }
+  /api/v1/leads/{id}:
+    parameters: [{ $ref: "#/components/parameters/id" }]
+    get: { summary: Get lead, responses: { "200": { description: lead }, "404": { $ref: "#/components/responses/NotFound" } } }
+    patch: { summary: Update (requires current revision; ownerId/teamId only MANAGER/ADMIN), responses: { "200": { description: updated }, "403": { $ref: "#/components/responses/Forbidden" }, "409": { $ref: "#/components/responses/Conflict" } } }
+    delete: { summary: Delete, responses: { "204": { description: deleted }, "404": { $ref: "#/components/responses/NotFound" } } }
+  /api/v1/leads/{id}/score: { post: { summary: Re-score via FastAPI, parameters: [{ $ref: "#/components/parameters/id" }], responses: { "200": { description: score + factors }, "503": { description: scoring unavailable } } } }
+  /api/v1/contacts:
+    get: { summary: List contacts, parameters: [{ $ref: "#/components/parameters/page" }, { $ref: "#/components/parameters/limit" }, { $ref: "#/components/parameters/q" }], responses: { "200": { description: page } } }
+    post: { summary: Create contact, responses: { "201": { description: created }, "409": { $ref: "#/components/responses/Conflict" } } }
+  /api/v1/contacts/{id}:
+    parameters: [{ $ref: "#/components/parameters/id" }]
+    get: { summary: Contact with companies, responses: { "200": { description: contact }, "404": { $ref: "#/components/responses/NotFound" } } }
+    patch: { summary: Update (revision required; MARKETING cannot write phone), responses: { "200": { description: updated }, "403": { $ref: "#/components/responses/Forbidden" }, "409": { $ref: "#/components/responses/Conflict" } } }
+    delete: { summary: Delete, responses: { "204": { description: deleted } } }
+  /api/v1/contacts/{id}/companies: { post: { summary: Link contact to company (many-to-many), parameters: [{ $ref: "#/components/parameters/id" }], requestBody: { content: { application/json: { schema: { type: object, properties: { companyId: { type: string }, role: { type: string } } } } } }, responses: { "201": { description: linked }, "409": { $ref: "#/components/responses/Conflict" } } } }
+  /api/v1/contacts/{id}/companies/{companyId}: { delete: { summary: Unlink, parameters: [{ $ref: "#/components/parameters/id" }, { name: companyId, in: path, required: true, schema: { type: string } }], responses: { "204": { description: unlinked } } } }
+  /api/v1/companies:
+    get: { summary: List companies, responses: { "200": { description: page } } }
+    post: { summary: Create company (dedupe by normalized name), responses: { "201": { description: created }, "409": { $ref: "#/components/responses/Conflict" } } }
+  /api/v1/companies/{id}: { parameters: [{ $ref: "#/components/parameters/id" }], get: { summary: Company with contacts, responses: { "200": { description: ok } } }, patch: { summary: Update, responses: { "200": { description: ok } } }, delete: { summary: Delete, responses: { "204": { description: ok } } } }
+  /api/v1/pipelines: { get: { summary: Pipelines with ordered stages, responses: { "200": { description: ok } } } }
+  /api/v1/opportunities:
+    get: { summary: List opportunities (amount only for roles that can read them), responses: { "200": { description: page } } }
+    post: { summary: Create (first stage), responses: { "201": { description: created } } }
+  /api/v1/opportunities/{id}: { parameters: [{ $ref: "#/components/parameters/id" }], get: { summary: Detail, responses: { "200": { description: ok } } }, patch: { summary: Update (stage via /move only), responses: { "200": { description: ok } } } }
+  /api/v1/opportunities/{id}/move: { post: { summary: Explicit stage transition (adjacent or Lost; Won/Lost terminal), parameters: [{ $ref: "#/components/parameters/id" }], requestBody: { content: { application/json: { schema: { type: object, properties: { stageId: { type: string }, revision: { type: integer } } } } } }, responses: { "200": { description: moved }, "409": { $ref: "#/components/responses/Conflict" } } } }
+  /api/v1/opportunities/{id}/members: { post: { summary: Add opportunity team member, parameters: [{ $ref: "#/components/parameters/id" }], responses: { "201": { description: added } } } }
+  /api/v1/shares: { post: { summary: Share a record read-only with a user, responses: { "201": { description: shared } } }, delete: { summary: Unshare (query entity, recordId, userId), responses: { "204": { description: removed } } } }
+  /api/v1/activities: { post: { summary: Log CALL/EMAIL/NOTE/FOLLOWUP against exactly one lead/contact/opportunity, responses: { "201": { description: created } } } }
+  /api/v1/timeline/{entity}/{id}: { get: { summary: Chronological activities and tasks, parameters: [{ name: entity, in: path, required: true, schema: { type: string, enum: [leads, contacts, opportunities] } }, { $ref: "#/components/parameters/id" }], responses: { "200": { description: items newest first } } } }
+  /api/v1/tasks: { get: { summary: Scoped tasks, responses: { "200": { description: list } } }, post: { summary: Create task, responses: { "201": { description: created } } } }
+  /api/v1/tasks/{id}: { patch: { summary: OPEN -> DONE (DONE is terminal), parameters: [{ $ref: "#/components/parameters/id" }], responses: { "200": { description: ok }, "409": { $ref: "#/components/responses/Conflict" } } } }
+  /api/v1/custom-fields: { get: { summary: Definitions, responses: { "200": { description: list } } }, post: { summary: Define a typed custom field (ADMIN), responses: { "201": { description: created } } } }
+  /api/v1/imports/preview: { post: { summary: Parse/normalize/validate CSV in FastAPI (no writes), requestBody: { content: { application/json: { schema: { type: object, properties: { entity: { type: string, enum: [leads, contacts] }, csv: { type: string } } } } } }, responses: { "200": { description: per-row status and reasons }, "422": { description: CSV rejected } } } }
+  /api/v1/imports/commit: { post: { summary: Commit valid rows; idempotent per idempotencyKey; duplicates skipped, responses: { "201": { description: job }, "200": { description: replayed } } } }
+  /api/v1/automation/rules: { get: { summary: Rules (MANAGER/ADMIN), responses: { "200": { description: list } } }, post: { summary: Create rule (trigger, conditions, action, delayMs), responses: { "201": { description: created }, "400": { $ref: "#/components/responses/Invalid" } } } }
+  /api/v1/automation/rules/{id}: { patch: { summary: Enable/disable, parameters: [{ $ref: "#/components/parameters/id" }], responses: { "200": { description: ok } } }, delete: { summary: Delete, parameters: [{ $ref: "#/components/parameters/id" }], responses: { "204": { description: ok } } } }
+  /api/v1/automation/runs: { get: { summary: Execution history (DONE, FAILED, SKIPPED_LOOP), responses: { "200": { description: list } } } }
+  /api/v1/automation/runs/{id}/retry: { post: { summary: Controlled recovery of a FAILED run, parameters: [{ $ref: "#/components/parameters/id" }], responses: { "202": { description: queued }, "409": { $ref: "#/components/responses/Conflict" } } } }
+  /api/v1/dashboard: { get: { summary: Role-scoped aggregates + Decimal forecast (strings), responses: { "200": { description: ok } } } }
+  /api/v1/analytics/conversion: { get: { summary: Stage conversion from audited moves (MANAGER/ADMIN), responses: { "200": { description: ok } } } }
+  /api/v1/analytics/lead-priority: { get: { summary: Explainable lead priority ranking, responses: { "200": { description: ok } } } }
+  /api/v1/integrations: { get: { summary: Integration status (MANAGER/ADMIN); adapters are sandbox/mock, responses: { "200": { description: ok } } } }
+  /api/v1/integrations/email/send: { post: { summary: Sandbox email; requires contact.consentEmail; idempotent, responses: { "201": { description: sent (sandbox) }, "409": { $ref: "#/components/responses/Conflict" } } } }
+  /api/v1/integrations/calendar/events: { post: { summary: Sandbox calendar event -> due task + follow-up activity, responses: { "201": { description: created } } } }
+  /api/v1/integrations/lead-capture/{orgId}: { post: { summary: Signed external lead capture (consent=true required; eventId idempotent), security: [{ webhookHmac: [] }], parameters: [{ name: orgId, in: path, required: true, schema: { type: string } }], responses: { "201": { description: created }, "200": { description: duplicate }, "401": { description: bad signature or stale timestamp }, "422": { description: consent required } } } }
+  /api/v1/integrations/telephony/webhook/{orgId}: { post: { summary: Signed telephony mock webhook; logs CALL on matching contact, security: [{ webhookHmac: [] }], parameters: [{ name: orgId, in: path, required: true, schema: { type: string } }], responses: { "201": { description: logged }, "202": { description: unmatched }, "401": { description: bad signature } } } }

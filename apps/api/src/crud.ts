@@ -10,7 +10,7 @@ import { audit, emailKey, emit, intel, norm } from "./services.js";
 type Db = any; // dynamic Prisma delegate access
 
 const opt = (max: number) => z.string().trim().max(max).optional().or(z.literal("").transform(() => undefined));
-export const common = { custom: z.record(z.unknown()).optional(), ownerId: z.string().uuid().optional(), teamId: z.string().uuid().optional() };
+export const common = { custom: z.record(z.string(), z.unknown()).optional(), ownerId: z.string().uuid().optional(), teamId: z.string().uuid().optional() };
 const email = z.string().trim().email().max(200).optional().or(z.literal("").transform(() => undefined));
 
 export const leadShape: ZodRawShape = { name: z.string().trim().min(1).max(200), email, phone: opt(40), source: opt(60), company: opt(200), status: z.enum(["NEW", "CONTACTED", "QUALIFIED", "UNQUALIFIED"]).optional(), engagement: z.number().int().min(0).max(10).optional(), ...common };
