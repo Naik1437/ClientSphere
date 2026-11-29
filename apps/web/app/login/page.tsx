@@ -2,7 +2,7 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 
-const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4006";
+import { API } from "../lib";
 
 export default function Login() {
   const router = useRouter();
@@ -38,9 +38,10 @@ export default function Login() {
         ))}
         {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
         <button disabled={busy} className="w-full rounded bg-slate-900 p-2 text-white disabled:opacity-50">
-          {busy ? "Signing in…" : "Sign in"}
+          {busy ? "Signing in..." : "Sign in"}
         </button>
       </form>
     </main>
   );
 }
+
