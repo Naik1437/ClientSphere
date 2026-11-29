@@ -78,17 +78,17 @@ export function crmRouter() {
     const p = z.object(oppShape).strict().safeParse(req.body); bad(p);
     const d = p.data!; checkWriteFields(u, "opportunities", d);
     await validateCustom(u.org, "opportunities", d.custom);
-    if (d.ownerId) await assertUserInOrg(u.org, d.ownerId);
+    const ownerTeam = d.ownerId ? await assertUserInOrg(u.org, d.ownerId) : u.team;
     const pipe = await db.pipeline.findFirst({ where: { orgId: u.org, ...(d.pipelineId ? { id: d.pipelineId } : {}) }, include: { stages: { orderBy: { position: "asc" } } } });
     if (!pipe) throw new HttpError(400, "unknown_pipeline");
     if (d.companyId && !(await db.company.findFirst({ where: { id: d.companyId, orgId: u.org }, select: { id: true } }))) throw new HttpError(400, "unknown_company");
     if (d.contactId && !(await db.contact.findFirst({ where: { id: d.contactId, orgId: u.org }, select: { id: true } }))) throw new HttpError(400, "unknown_contact");
     const id = randomUUID();
     await db.$transaction(async (tx) => {
-      await tx.opportunity.create({ data: { ...d, id, orgId: u.org, pipelineId: pipe.id, stageId: pipe.stages[0].id, ownerId: d.ownerId ?? u.sub, teamId: d.teamId ?? u.team } as any });
+      await tx.opportunity.create({ data: { ...d, id, orgId: u.org, pipelineId: pipe.id, stageId: pipe.stages[0].id, ownerId: d.ownerId ?? u.sub, teamId: d.teamId ?? ownerTeam } as any });
       await audit(tx, u.org, u.sub, "opportunities.create", id);
     });
-    await emit(u.org, "opportunity.created", { id, ownerId: d.ownerId ?? u.sub, teamId: u.team, amount: d.amount ?? 0, stage: pipe.stages[0].name }, `opp-${id}-1`);
+    await emit(u.org, "opportunity.created", { entity: "opportunity", id, ownerId: d.ownerId ?? u.sub, teamId: d.teamId ?? ownerTeam, amount: d.amount ?? 0, stage: pipe.stages[0].name }, `opp-${id}-1`);
     res.status(201).json(oppOut(u, await db.opportunity.findFirst({ where: { id }, include: oppInc })));
   }));
   r.patch("/opportunities/:id", authenticate, ah(async (req, res) => {
@@ -306,14 +306,46 @@ export function crmRouter() {
     if (canRead(u, "companies")) out.companies = await db.company.count({ where: await readScope(u, "companies") });
     if (canRead(u, "tasks")) out.openTasks = await db.task.count({ where: { AND: [await readScope(u, "tasks"), { status: "OPEN" }] } });
     if (canRead(u, "opportunities")) {
-      const opps = await db.opportunity.findMany({ where: await readScope(u, "opportunities"), include: { stage: true }, take: 1000 });
+      // Aggregate in the database (no row cap, one grouped query) instead of loading rows: fixes A15.F04/F05.
+      const where = await readScope(u, "opportunities");
+      const [groups, stages] = await Promise.all([
+        db.opportunity.groupBy({ by: ["stageId", "closeDate"], where, _sum: { amount: true }, _count: true }),
+        db.stage.findMany({ where: { orgId: u.org } }),
+      ]);
+      const st = new Map(stages.map((s) => [s.id, s]));
       const byStage = new Map<string, { stage: string; position: number; count: number; amount: number }>();
-      for (const o of opps) { const s = byStage.get(o.stageId) ?? { stage: o.stage.name, position: o.stage.position, count: 0, amount: 0 }; s.count++; s.amount += Number(o.amount); byStage.set(o.stageId, s); }
+      const rows: Record<string, unknown>[] = [];
+      for (const g of groups) {
+        const s = st.get(g.stageId)!;
+        const e = byStage.get(s.id) ?? { stage: s.name, position: s.position, count: 0, amount: 0 };
+        e.count += g._count; e.amount += Number(g._sum.amount ?? 0); byStage.set(s.id, e);
+        if (!s.isWon) rows.push({ amount: String(g._sum.amount ?? 0), probability: s.probability, stage: s.name, status: s.isLost ? "lost" : "open", close_date: g.closeDate?.toISOString().slice(0, 10) ?? null, count: g._count });
+      }
+      // cycle time needs per-deal dates: won deals only (bounded)
+      const won = await db.opportunity.findMany({ where: { AND: [where, { stage: { isWon: true } }] }, select: { amount: true, createdAt: true, updatedAt: true }, take: 5000 });
+      for (const o of won) rows.push({ amount: String(o.amount), probability: 100, stage: "Won", status: "won", age_days: Math.max(1, Math.round((+o.updatedAt - +o.createdAt) / 864e5)), count: 1 });
       out.pipeline = [...byStage.values()].sort((a, b) => a.position - b.position);
-      const now = Date.now();
-      out.forecast = await intel("/v1/forecast", { opportunities: opps.map((o) => ({ amount: Number(o.amount), probability: o.stage.probability, stage: o.stage.name, status: o.stage.isWon ? "won" : o.stage.isLost ? "lost" : "open", close_date: o.closeDate?.toISOString().slice(0, 10) ?? null, age_days: Math.max(0, Math.round((now - +o.createdAt) / 864e5)) })) });
+      out.forecast = await intel("/v1/forecast", { opportunities: rows });
     }
     res.json(out);
+  }));
+
+  // ---- analytics (Python): stage conversion from audited moves; lead priority ----
+  r.get("/analytics/conversion", authenticate, requireRole("SALES_MANAGER", "ADMIN"), ah(async (req, res) => {
+    const u = req.user!;
+    const [stages, logs] = await Promise.all([db.stage.findMany({ where: { orgId: u.org } }), db.auditLog.findMany({ where: { orgId: u.org, action: "opportunities.move" }, select: { meta: true }, take: 20000, orderBy: { createdAt: "desc" } })]);
+    const moves = logs.map((l) => l.meta as { from?: string; to?: string }).filter((m) => m?.from && m?.to);
+    const r2 = await intel("/v1/conversion", { stages: stages.map((s) => ({ name: s.name, position: s.position, is_lost: s.isLost, is_won: s.isWon })), moves });
+    if (!r2) throw new HttpError(503, "analytics_unavailable");
+    res.json(r2);
+  }));
+  r.get("/analytics/lead-priority", authenticate, ah(async (req, res) => {
+    const u = req.user!; need(u, "leads");
+    const leads = await db.lead.findMany({ where: await readScope(u, "leads"), select: { id: true, name: true, score: true, status: true, createdAt: true }, orderBy: { score: "desc" }, take: 2000 });
+    const pr = await intel<{ leads: { id: string }[] }>("/v1/priority", { limit: 20, leads: leads.map((l) => ({ id: l.id, score: l.score, status: l.status, age_days: Math.round((Date.now() - +l.createdAt) / 864e5) })) });
+    if (!pr) throw new HttpError(503, "analytics_unavailable");
+    const nm = new Map(leads.map((l) => [l.id, l.name]));
+    res.json({ data: pr.leads.map((l) => ({ ...l, name: nm.get(l.id) })) });
   }));
   return r;
 }

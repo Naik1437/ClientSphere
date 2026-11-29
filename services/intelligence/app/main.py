@@ -1,6 +1,7 @@
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
+from app.analytics import ConversionIn, PriorityIn, conversion, priority
 from app.csvimport import PreviewIn, preview
 from app.forecast import ForecastIn, forecast
 from app.scoring import LeadIn, score
@@ -30,6 +31,16 @@ def score_lead(body: LeadIn) -> dict:
 @app.post("/v1/forecast")
 def forecast_ep(body: ForecastIn) -> dict:
     return forecast(body)
+
+
+@app.post("/v1/conversion")
+def conversion_ep(body: ConversionIn) -> dict:
+    return conversion(body)
+
+
+@app.post("/v1/priority")
+def priority_ep(body: PriorityIn) -> dict:
+    return priority(body)
 
 
 @app.post("/v1/import/preview")

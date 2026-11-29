@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { UnrecoverableError } from "bullmq";
 import { cfg } from "./config.js";
 import { db } from "./db.js";
 import { HttpError } from "./policy.js";
@@ -66,7 +67,7 @@ export async function moveOpportunity(o: { orgId: string; id: string; stageId: s
     await audit(tx, o.orgId, o.actorId, "opportunities.move", opp.id, { from: cur.name, to: target.name });
     return opp.revision + 1;
   });
-  await emit(o.orgId, "opportunity.stage_changed", { id: opp.id, stage: target.name, from: cur.name, amount: Number(opp.amount), ownerId: opp.ownerId, teamId: opp.teamId }, `opp-${opp.id}-${rev}`, o.depth);
+  await emit(o.orgId, "opportunity.stage_changed", { entity: "opportunity", id: opp.id, stage: target.name, from: cur.name, amount: Number(opp.amount), ownerId: opp.ownerId, teamId: opp.teamId }, `opp-${opp.id}-${rev}`, o.depth);
   return { id: opp.id, stageId: target.id, stage: target.name, revision: rev };
 }
 
@@ -88,12 +89,13 @@ export async function runAutomation(d: { ruleId: string; orgId: string; payload:
     if (a.type === "create_task") {
       const source = `automation:${run.id}`;
       if (!(await db.task.findFirst({ where: { orgId: d.orgId, source }, select: { id: true } })))
-        await db.task.create({ data: { id: randomUUID(), orgId: d.orgId, ownerId: String(p.ownerId), teamId: (p.teamId as string) ?? null, title: a.title, source, opportunityId: p.id as string, dueAt: a.dueInMs ? new Date(Date.now() + a.dueInMs) : null } });
+        await db.task.create({ data: { id: randomUUID(), orgId: d.orgId, ownerId: String(p.ownerId), teamId: (p.teamId as string) ?? null, title: a.title, source, ...(p.entity === "lead" ? { leadId: p.id as string } : { opportunityId: p.id as string }), dueAt: a.dueInMs ? new Date(Date.now() + a.dueInMs) : null } });
     } else if (a.type === "set_stage") {
+      if (p.entity === "lead") throw new UnrecoverableError("set_stage is only valid for opportunity triggers"); // permanent: do not retry
       const opp = await db.opportunity.findFirst({ where: { id: p.id, orgId: d.orgId } });
       if (!opp) throw new Error("opportunity gone");
       const st = await db.stage.findFirst({ where: { pipelineId: opp.pipelineId, name: a.stage } });
-      if (!st) throw new Error("stage not found");
+      if (!st) throw new UnrecoverableError("stage not found");
       if (opp.stageId !== st.id) await moveOpportunity({ orgId: d.orgId, id: opp.id, stageId: st.id, actorId: null, depth: d.depth + 1 });
     }
     await db.automationRun.update({ where: { id: run.id }, data: { status: "DONE" } });

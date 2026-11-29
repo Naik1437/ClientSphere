@@ -43,6 +43,8 @@ def preview(inp: PreviewIn) -> dict:
     ex_emails = {(e.email or "").strip().lower() for e in inp.existing if e.email}
     ex_names = [(e.name or "").strip().lower() for e in inp.existing if e.name]
     seen: set = set()
+    seen_names: set = set()
+    ex_name_set = set(ex_names)
     rows, counts = [], {"valid": 0, "invalid": 0, "duplicate_in_file": 0, "duplicate_existing": 0, "candidate": 0}
     for i, raw in enumerate(reader, start=2):  # header is line 1
         if i - 1 > MAX_ROWS:
@@ -68,10 +70,17 @@ def preview(inp: PreviewIn) -> dict:
             status = "duplicate_existing"
         else:
             full = (d.get("name") or f"{d.get('firstName', '')} {d.get('lastName', '')}").strip().lower()
-            if any(SequenceMatcher(None, full, n).ratio() >= 0.92 for n in ex_names):
+            if not d.get("email") and full in ex_name_set:
+                status = "duplicate_existing"  # no email to key on: exact name match is a duplicate (A15.F01)
+            elif not d.get("email") and full in seen_names:
+                status = "duplicate_in_file"
+            elif any(SequenceMatcher(None, full, n).ratio() >= 0.92 for n in ex_names):
                 status = "candidate"  # likely duplicate by name; kept, flagged for review
-        if d.get("email") and status in ("valid", "candidate"):
-            seen.add(d["email"])
+        if status in ("valid", "candidate"):
+            if d.get("email"):
+                seen.add(d["email"])
+            else:
+                seen_names.add((d.get("name") or f"{d.get('firstName', '')} {d.get('lastName', '')}").strip().lower())
         counts[status] += 1
         rows.append({"row": i, "status": status, "data": d, "errors": errs})
     return {"total": len(rows), "counts": counts, "rows": rows}

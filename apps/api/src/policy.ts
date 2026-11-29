@@ -65,5 +65,7 @@ export function checkWriteFields(u: Claims, e: Entity, body: Record<string, unkn
   if (("ownerId" in body || "teamId" in body) && !isLead(u)) throw new HttpError(403, "field_forbidden", { field: "ownerId/teamId" });
 }
 export async function assertUserInOrg(orgId: string, userId: string) {
-  if (!(await db.user.findFirst({ where: { id: userId, orgId }, select: { id: true } }))) throw new HttpError(400, "unknown_user");
+  const u = await db.user.findFirst({ where: { id: userId, orgId }, select: { id: true, teamId: true } });
+  if (!u) throw new HttpError(400, "unknown_user");
+  return u.teamId; // callers use it so a record's team follows its owner (incident A15.F02)
 }

@@ -85,6 +85,7 @@ model Company {
   contacts      ContactCompany[]
   opportunities Opportunity[]
   @@unique([orgId, nameKey])
+  @@unique([id, orgId])
   @@index([orgId, ownerId])
   @@index([orgId, teamId])
 }
@@ -99,6 +100,7 @@ model Contact {
   emailKey  String?
   phone     String?
   title     String?
+  consentEmail Boolean @default(false)
   custom    Json     @default("{}")
   revision  Int      @default(1)
   createdAt DateTime @default(now())
@@ -107,6 +109,7 @@ model Contact {
   opportunities Opportunity[]
   activities    Activity[]
   @@unique([orgId, emailKey])
+  @@unique([id, orgId])
   @@index([orgId, ownerId])
   @@index([orgId, teamId])
 }
@@ -116,8 +119,8 @@ model ContactCompany {
   orgId     String
   role      String?
   createdAt DateTime @default(now())
-  contact   Contact @relation(fields: [contactId], references: [id], onDelete: Cascade)
-  company   Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  contact   Contact @relation(fields: [contactId, orgId], references: [id, orgId], onDelete: Cascade)
+  company   Company @relation(fields: [companyId, orgId], references: [id, orgId], onDelete: Cascade)
   @@id([contactId, companyId])
   @@index([companyId])
 }
@@ -132,6 +135,8 @@ model Lead {
   phone        String?
   source       String?
   company      String?
+  consent      Boolean  @default(false)
+  consentAt    DateTime?
   status       String   @default("NEW")
   engagement   Int      @default(0)
   score        Int?
@@ -152,6 +157,7 @@ model Pipeline {
   stages        Stage[]
   opportunities Opportunity[]
   @@unique([orgId, name])
+  @@unique([id, orgId])
 }
 model Stage {
   id          String  @id @default(uuid())
@@ -162,7 +168,7 @@ model Stage {
   probability Int
   isWon       Boolean @default(false)
   isLost      Boolean @default(false)
-  pipeline      Pipeline @relation(fields: [pipelineId], references: [id], onDelete: Cascade)
+  pipeline      Pipeline @relation(fields: [pipelineId, orgId], references: [id, orgId], onDelete: Cascade)
   opportunities Opportunity[]
   @@unique([pipelineId, name])
   @@unique([pipelineId, position])
@@ -192,13 +198,14 @@ model Opportunity {
   tasks      Task[]
   @@index([orgId, stageId])
   @@index([orgId, ownerId])
+  @@unique([id, orgId])
   @@index([orgId, teamId])
 }
 model OpportunityMember {
   opportunityId String
   userId        String
   orgId         String
-  opportunity   Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  opportunity   Opportunity @relation(fields: [opportunityId, orgId], references: [id, orgId], onDelete: Cascade)
   @@id([opportunityId, userId])
   @@index([userId])
 }
@@ -295,4 +302,24 @@ model AutomationRun {
   rule      AutomationRule @relation(fields: [ruleId], references: [id], onDelete: Cascade)
   @@unique([ruleId, eventKey])
   @@index([orgId, createdAt])
+}
+
+model WebhookEvent {
+  id        String   @id @default(uuid())
+  orgId     String
+  source    String
+  eventId   String
+  status    String
+  payload   Json
+  createdAt DateTime @default(now())
+  @@unique([orgId, source, eventId])
+}
+model Integration {
+  id          String   @id @default(uuid())
+  orgId       String
+  kind        String
+  status      String   @default("SANDBOX")
+  lastEventAt DateTime?
+  lastError   String?
+  @@unique([orgId, kind])
 }

@@ -25,8 +25,8 @@ def test_forecast():
         {"amount": 100, "probability": 0, "stage": "Lost", "status": "lost"},
     ]
     r = c.post("/v1/forecast", json={"opportunities": o}).json()
-    assert r["weighted_total"] == 550 and r["win_rate"] == 0.5 and r["by_month"]["2026-12"] == 500
-    assert r["sales_velocity_per_day"] == round(2 * 2000 * 0.5 / 20, 2)
+    assert r["weighted_total"] == "550.00" and r["win_rate"] == 0.5 and r["by_month"]["2026-12"] == "500.00"
+    assert r["sales_velocity_per_day"] == "100.00"
     assert c.post("/v1/forecast", json={"opportunities": []}).json()["win_rate"] is None
 
 

@@ -4,14 +4,14 @@ import { api, errText } from "./lib";
 import Shell from "./Shell";
 
 type Field = { name: string; label: string; type?: "text" | "email" | "number"; required?: boolean };
-type Props = { title: string; path: string; fields: Field[]; columns: (r: any) => string[]; headers: string[]; writeRoles: string[] };
+type Props = { extra?: (reload: () => void) => React.ReactNode; title: string; path: string; fields: Field[]; columns: (r: any) => string[]; headers: string[]; writeRoles: string[] };
 
 // Generic list + create + delete page backed by the real API. States: loading / empty / error / validation.
 export default function EntityPage(p: Props) {
   return <Shell title={p.title}>{(role) => <Inner {...p} canWrite={p.writeRoles.includes(role)} />}</Shell>;
 }
 
-function Inner({ title, path, fields, columns, headers, canWrite }: Props & { canWrite: boolean }) {
+function Inner({ title, path, fields, columns, headers, canWrite, extra }: Props & { canWrite: boolean }) {
   const [rows, setRows] = useState<any[] | null>(null);
   const [q, setQ] = useState("");
   const [err, setErr] = useState("");
@@ -42,6 +42,7 @@ function Inner({ title, path, fields, columns, headers, canWrite }: Props & { ca
             <td className="border-b p-2">{canWrite && <button onClick={() => del(r.id)} className="text-red-700 underline" aria-label={`Delete ${r.id}`}>Delete</button>}</td></tr>)}</tbody>
         </table></div>
       )}
+      {canWrite && extra?.(load)}
       {canWrite && (
         <form onSubmit={add} className="mt-6 grid gap-2 sm:grid-cols-3" aria-label={`New ${title}`}>
           {fields.map((f) => (

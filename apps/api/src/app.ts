@@ -7,24 +7,36 @@ import { cfg } from "./config.js";
 import { db, redis } from "./db.js";
 import { queue } from "./queue.js";
 import { crmRouter } from "./routes.js";
+import { integrationsRouter } from "./integrations.js";
 import { HttpError } from "./policy.js";
 import { envInt, rateLimit } from "./rate.js";
 
+const metrics = { count: {} as Record<string, number>, ms: 0, n: 0, start: Date.now() };
 const REFRESH_MS = 7 * 864e5;
 export function createApp() {
   const app = express();
   app.disable("x-powered-by");
   app.set("trust proxy", 1);
   app.use(cors({ origin: cfg.cors }));
-  app.use(express.json({ limit: "100kb" }));
+  app.use((_q, res, next) => { res.setHeader("X-Content-Type-Options", "nosniff"); res.setHeader("X-Frame-Options", "DENY"); res.setHeader("Referrer-Policy", "no-referrer"); res.setHeader("Strict-Transport-Security", "max-age=31536000"); next(); });
+  app.use(express.json({ limit: "100kb", verify: (req, _res, buf) => { (req as unknown as { rawBody: Buffer }).rawBody = buf; } }));
   app.use((req, res, next) => {
     req.id = (req.headers["x-request-id"] as string) || randomUUID();
     res.setHeader("x-request-id", req.id);
     const t = Date.now();
-    res.on("finish", () => console.log(JSON.stringify({ level: "info", reqId: req.id, method: req.method, path: req.path, status: res.statusCode, ms: Date.now() - t })));
+    res.on("finish", () => { const k = `${req.method} ${res.statusCode >= 500 ? "5xx" : res.statusCode >= 400 ? "4xx" : "2xx"}`; metrics.count[k] = (metrics.count[k] ?? 0) + 1; metrics.ms += Date.now() - t; metrics.n++; console.log(JSON.stringify({ level: "info", reqId: req.id, method: req.method, path: req.path, status: res.statusCode, ms: Date.now() - t })); });
     next();
   });
 
+  // Prometheus-style text metrics. If METRICS_TOKEN is set, a matching bearer token is required.
+  app.get("/metrics", (req, res) => {
+    const t = process.env.METRICS_TOKEN;
+    if (t && req.headers.authorization !== `Bearer ${t}`) return res.status(401).end();
+    const lines = ["# TYPE http_requests_total counter", ...Object.entries(metrics.count).map(([k, v]) => { const [m, c] = k.split(" "); return `http_requests_total{method="${m}",class="${c}"} ${v}`; }),
+      "# TYPE http_request_duration_ms_sum counter", `http_request_duration_ms_sum ${metrics.ms}`, "# TYPE http_request_duration_ms_count counter", `http_request_duration_ms_count ${metrics.n}`,
+      "# TYPE process_uptime_seconds gauge", `process_uptime_seconds ${Math.round((Date.now() - metrics.start) / 1000)}`];
+    res.type("text/plain").send(lines.join("\n") + "\n");
+  });
   app.get("/health", (_q, r) => r.json({ status: "ok", service: "api" }));
   app.get("/ready", async (_q, r) => {
     const checks: Record<string, string> = {};
@@ -86,10 +98,12 @@ export function createApp() {
     res.status(202).json({ jobId });
   });
   v1.use(crmRouter());
+  v1.use(integrationsRouter());
   app.use("/api/v1", v1);
 
   app.use((req, res) => res.status(404).json({ error: { code: "not_found", requestId: req.id } }));
   app.use((err: unknown, req: Request, res: Response, _n: NextFunction) => {
+    if ((err as { type?: string })?.type === "entity.parse.failed") return res.status(400).json({ error: { code: "malformed_json", requestId: req.id } });
     if (err instanceof HttpError) return res.status(err.status).json({ error: { code: err.code, ...err.extra, requestId: req.id } });
     console.error(JSON.stringify({ level: "error", reqId: req.id, msg: err instanceof Error ? err.message : "unknown" }));
     res.status(500).json({ error: { code: "internal", requestId: req.id } });

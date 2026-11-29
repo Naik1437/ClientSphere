@@ -164,7 +164,7 @@ describe("A01/A06 pipeline, scoring, dashboard", () => {
 
   it("dashboard is role-scoped and includes a forecast", async () => {
     const d = (await as("manager", "get", "/dashboard")).body;
-    expect(d.pipeline.length).toBeGreaterThan(0); expect(d.forecast.weighted_total).toBeGreaterThan(0);
+    expect(d.pipeline.length).toBeGreaterThan(0); expect(Number(d.forecast.weighted_total)).toBeGreaterThan(0);
     const mk = (await as("marketing", "get", "/dashboard")).body;
     expect(mk.pipeline).toBeUndefined(); expect(mk.leads.total).toBeGreaterThan(0);
     const sp = (await as("support", "get", "/dashboard")).body;
@@ -176,7 +176,8 @@ describe("A05 imports", () => {
   const csv = `name,email,phone\nImp One,imp1-${sfx}@x.test,+15550002222\nBad Email,nope,\nImp Dup,IMP1-${sfx}@x.test,\n,missing@x.test,\n`;
   it("previews with per-row reasons, commits idempotently, never persists invalid rows", async () => {
     const pv = (await as("rep", "post", "/imports/preview", { entity: "leads", csv })).body;
-    expect(pv.counts).toMatchObject({ valid: 1, invalid: 2, duplicate_in_file: 1 });
+    expect(pv.counts.valid + pv.counts.candidate).toBe(1); // "Imp One" may be flagged as a name candidate on re-runs
+    expect(pv.counts).toMatchObject({ invalid: 2, duplicate_in_file: 1 });
     const key = `idem-${sfx}-1`;
     const c1 = await as("rep", "post", "/imports/commit", { entity: "leads", csv, idempotencyKey: key });
     expect(c1.status).toBe(201); expect(c1.body.created).toBe(1);

@@ -36,6 +36,8 @@ services:
       SEED_PASSWORD: ${SEED_PASSWORD}
       INTELLIGENCE_URL: ${INTELLIGENCE_URL}
       CORS_ORIGIN: ${CORS_ORIGIN}
+      WEBHOOK_SECRET: ${WEBHOOK_SECRET}
+      METRICS_TOKEN: ${METRICS_TOKEN:-}
     depends_on: { postgres: { condition: service_healthy } }
     networks: [data]
     restart: "no"

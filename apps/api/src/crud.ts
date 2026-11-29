@@ -14,7 +14,7 @@ export const common = { custom: z.record(z.unknown()).optional(), ownerId: z.str
 const email = z.string().trim().email().max(200).optional().or(z.literal("").transform(() => undefined));
 
 export const leadShape: ZodRawShape = { name: z.string().trim().min(1).max(200), email, phone: opt(40), source: opt(60), company: opt(200), status: z.enum(["NEW", "CONTACTED", "QUALIFIED", "UNQUALIFIED"]).optional(), engagement: z.number().int().min(0).max(10).optional(), ...common };
-export const contactShape: ZodRawShape = { firstName: z.string().trim().min(1).max(100), lastName: z.string().trim().min(1).max(100), email, phone: opt(40), title: opt(120), ...common };
+export const contactShape: ZodRawShape = { consentEmail: z.boolean().optional(), firstName: z.string().trim().min(1).max(100), lastName: z.string().trim().min(1).max(100), email, phone: opt(40), title: opt(120), ...common };
 export const companyShape: ZodRawShape = { name: z.string().trim().min(1).max(200), domain: opt(200), industry: opt(100), ...common };
 
 export async function validateCustom(orgId: string, entity: string, custom: Record<string, unknown> | undefined) {
@@ -71,9 +71,9 @@ export function crud(c: Cfg) {
     const d = p.data as Record<string, any>;
     checkWriteFields(u, c.entity, d);
     await validateCustom(u.org, c.entity, d.custom);
-    if (d.ownerId) await assertUserInOrg(u.org, d.ownerId);
+    const ownerTeam = d.ownerId ? await assertUserInOrg(u.org, d.ownerId) : u.team;
     const id = randomUUID();
-    const data = { ...d, ...keysFor(c.entity, d), id, orgId: u.org, ownerId: d.ownerId ?? u.sub, teamId: d.teamId ?? u.team };
+    const data = { ...d, ...keysFor(c.entity, d), id, orgId: u.org, ownerId: d.ownerId ?? u.sub, teamId: d.teamId ?? ownerTeam };
     try {
       await db.$transaction(async (tx) => {
         await (tx as Db)[c.model].create({ data });
@@ -84,7 +84,7 @@ export function crud(c: Cfg) {
       throw e;
     }
     if (c.scoreOnCreate) await scoreLead(u.org, id);
-    if (c.entity === "leads") await emit(u.org, "lead.created", { id, ownerId: data.ownerId, teamId: data.teamId, source: d.source ?? null }, `lead-${id}`);
+    if (c.entity === "leads") await emit(u.org, "lead.created", { entity: "lead", id, ownerId: data.ownerId, teamId: data.teamId, source: d.source ?? null }, `lead-${id}`);
     res.status(201).json(out(u, await m().findFirst({ where: { id, orgId: u.org }, include: c.include })));
   }));
 
@@ -95,7 +95,7 @@ export function crud(c: Cfg) {
     const { revision, ...d } = p.data as Record<string, any>;
     checkWriteFields(u, c.entity, d);
     await validateCustom(u.org, c.entity, d.custom);
-    if (d.ownerId) await assertUserInOrg(u.org, d.ownerId);
+    if (d.ownerId) { const t = await assertUserInOrg(u.org, d.ownerId); if (d.teamId === undefined) d.teamId = t; }
     const scope = await writeScope(u, c.entity);
     try {
       await db.$transaction(async (tx) => {
