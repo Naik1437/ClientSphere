@@ -1,0 +1,37 @@
+name: deploy-vercel
+# Target: < 10 min. Runs only after CI passes on main, and only if Vercel secrets exist.
+# Required repo secrets: VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID_WEB, VERCEL_PROJECT_ID_API, VERCEL_PROJECT_ID_INTEL
+on:
+  workflow_run: { workflows: [ci], types: [completed], branches: [main] }
+  workflow_dispatch:
+jobs:
+  deploy:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env: { VERCEL_ORG_ID: "${{ secrets.VERCEL_ORG_ID }}", VERCEL_TOKEN: "${{ secrets.VERCEL_TOKEN }}" }
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: web, dir: apps/web, project: VERCEL_PROJECT_ID_WEB }
+          - { name: api, dir: apps/api, project: VERCEL_PROJECT_ID_API }
+          - { name: intelligence, dir: services/intelligence, project: VERCEL_PROJECT_ID_INTEL }
+    steps:
+      - name: Skip if not configured
+        id: gate
+        run: |
+          if [ -z "$VERCEL_TOKEN" ]; then echo "run=false" >> "$GITHUB_OUTPUT"; echo "::notice::Vercel secrets not set; skipping."; else echo "run=true" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.run == 'true'
+      - uses: actions/setup-node@v4
+        if: steps.gate.outputs.run == 'true'
+        with: { node-version: 22 }
+      - name: Deploy ${{ matrix.name }}
+        if: steps.gate.outputs.run == 'true'
+        working-directory: ${{ matrix.dir }}
+        env: { VERCEL_PROJECT_ID: "${{ secrets[matrix.project] }}" }
+        run: |
+          npx --yes vercel@39 pull --yes --environment=production --token="$VERCEL_TOKEN"
+          npx --yes vercel@39 build --prod --token="$VERCEL_TOKEN"
+          npx --yes vercel@39 deploy --prebuilt --prod --token="$VERCEL_TOKEN"

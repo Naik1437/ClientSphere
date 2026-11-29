@@ -1,0 +1,94 @@
+# Only web(3006), api(4006), intelligence(8006), worker health(8086) publish ports.
+# postgres and redis have NO host ports and live on the private "data" network only.
+name: clientsphere
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    networks: [data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes: [redisdata:/data]
+    networks: [data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  migrate:
+    build: ./apps/api
+    command: ["sh", "-c", "npx prisma migrate deploy && npx tsx prisma/seed.ts"]
+    environment: &apienv
+      DATABASE_URL: ${DATABASE_URL}
+      REDIS_URL: ${REDIS_URL}
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET}
+      SEED_PASSWORD: ${SEED_PASSWORD}
+      INTELLIGENCE_URL: ${INTELLIGENCE_URL}
+      CORS_ORIGIN: ${CORS_ORIGIN}
+    depends_on: { postgres: { condition: service_healthy } }
+    networks: [data]
+    restart: "no"
+  api:
+    build: ./apps/api
+    environment: *apienv
+    ports: ["4006:4006"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+      intelligence: { condition: service_started }
+    networks: [data, edge]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:4006/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+  worker:
+    build: ./apps/api
+    command: ["node", "dist/worker.js"]
+    environment: *apienv
+    ports: ["8086:8086"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    networks: [data, edge]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:8086').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+  intelligence:
+    build: ./services/intelligence
+    ports: ["8006:8006"]
+    networks: [data, edge]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys;sys.exit(0 if urllib.request.urlopen('http://localhost:8006/health').status==200 else 1)"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+  web:
+    build:
+      context: ./apps/web
+      args: { NEXT_PUBLIC_API_URL: http://localhost:4006 }
+    ports: ["3006:3006"]
+    depends_on: [api]
+    networks: [edge]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3006/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+networks:
+  data: { internal: true }
+  edge: {}
+volumes: { pgdata: {}, redisdata: {} }

@@ -1,0 +1,70 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "debian-openssl-3.0.x", "rhel-openssl-3.0.x"]
+}
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  SALES_REP
+  SALES_MANAGER
+  MARKETING
+  SUPPORT
+  ADMIN
+}
+
+model Organization {
+  id        String   @id @default(uuid())
+  name      String
+  createdAt DateTime @default(now())
+  users     User[]
+  teams     Team[]
+  auditLogs AuditLog[]
+}
+model Team {
+  id    String @id @default(uuid())
+  orgId String
+  name  String
+  org   Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  users User[]
+  @@unique([orgId, name])
+  @@index([orgId])
+}
+model User {
+  id           String   @id @default(uuid())
+  orgId        String
+  teamId       String?
+  email        String
+  name         String
+  role         Role
+  passwordHash String
+  createdAt    DateTime @default(now())
+  org          Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  team         Team?    @relation(fields: [teamId], references: [id])
+  refreshTokens RefreshToken[]
+  @@unique([orgId, email])
+  @@index([orgId, role])
+}
+model RefreshToken {
+  id        String   @id @default(uuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime @default(now())
+  user      User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId])
+}
+model AuditLog {
+  id        String   @id @default(uuid())
+  orgId     String
+  userId    String?
+  action    String
+  entity    String?
+  meta      Json?
+  createdAt DateTime @default(now())
+  org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  @@index([orgId, createdAt])
+}
