@@ -2,6 +2,7 @@ generator client {
   provider      = "prisma-client-js"
   binaryTargets = ["native", "debian-openssl-3.0.x", "rhel-openssl-3.0.x"]
 }
+
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
@@ -16,116 +17,134 @@ enum Role {
 }
 
 model Organization {
-  id        String   @id @default(uuid())
+  id        String     @id @default(uuid())
   name      String
-  createdAt DateTime @default(now())
+  createdAt DateTime   @default(now())
   users     User[]
   teams     Team[]
   auditLogs AuditLog[]
 }
+
 model Team {
-  id    String @id @default(uuid())
+  id    String       @id @default(uuid())
   orgId String
   name  String
   org   Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
   users User[]
+
   @@unique([orgId, name])
   @@index([orgId])
 }
+
 model User {
-  id           String   @id @default(uuid())
-  orgId        String
-  teamId       String?
-  email        String
-  name         String
-  role         Role
-  passwordHash String
-  createdAt    DateTime @default(now())
-  org          Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
-  team         Team?    @relation(fields: [teamId], references: [id])
-  refreshTokens RefreshToken[]
+  id                 String              @id @default(uuid())
+  orgId              String
+  teamId             String?
+  email              String
+  name               String
+  role               Role
+  passwordHash       String
+  createdAt          DateTime            @default(now())
+  org                Organization        @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  team               Team?               @relation(fields: [teamId], references: [id])
+  refreshTokens      RefreshToken[]
+  opportunityMembers OpportunityMember[]
+
   @@unique([orgId, email])
+  @@unique([id, orgId])
   @@index([orgId, role])
 }
+
 model RefreshToken {
-  id        String   @id @default(uuid())
+  id        String    @id @default(uuid())
   userId    String
-  tokenHash String   @unique
+  tokenHash String    @unique
   expiresAt DateTime
   revokedAt DateTime?
-  createdAt DateTime @default(now())
-  user      User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  familyId  String
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
   @@index([userId])
+  @@index([familyId])
 }
+
 model AuditLog {
-  id        String   @id @default(uuid())
+  id        String       @id @default(uuid())
   orgId     String
   userId    String?
   action    String
   entity    String?
   meta      Json?
-  createdAt DateTime @default(now())
+  createdAt DateTime     @default(now())
   org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
   @@index([orgId, createdAt])
 }
 
 model Company {
-  id        String   @id @default(uuid())
-  orgId     String
-  ownerId   String
-  teamId    String?
-  name      String
-  nameKey   String
-  domain    String?
-  industry  String?
-  custom    Json     @default("{}")
-  revision  Int      @default(1)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id            String           @id @default(uuid())
+  orgId         String
+  ownerId       String
+  teamId        String?
+  name          String
+  nameKey       String
+  domain        String?
+  industry      String?
+  custom        Json             @default("{}")
+  revision      Int              @default(1)
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
   contacts      ContactCompany[]
   opportunities Opportunity[]
+
   @@unique([orgId, nameKey])
   @@unique([id, orgId])
   @@index([orgId, ownerId])
   @@index([orgId, teamId])
 }
+
 model Contact {
-  id        String   @id @default(uuid())
-  orgId     String
-  ownerId   String
-  teamId    String?
-  firstName String
-  lastName  String
-  email     String?
-  emailKey  String?
-  phone     String?
-  title     String?
-  consentEmail Boolean @default(false)
-  custom    Json     @default("{}")
-  revision  Int      @default(1)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id            String           @id @default(uuid())
+  orgId         String
+  ownerId       String
+  teamId        String?
+  firstName     String
+  lastName      String
+  email         String?
+  emailKey      String?
+  phone         String?
+  title         String?
+  consentEmail  Boolean          @default(false)
+  custom        Json             @default("{}")
+  revision      Int              @default(1)
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
   companies     ContactCompany[]
   opportunities Opportunity[]
   activities    Activity[]
+
   @@unique([orgId, emailKey])
   @@unique([id, orgId])
   @@index([orgId, ownerId])
   @@index([orgId, teamId])
 }
+
 model ContactCompany {
   contactId String
   companyId String
   orgId     String
   role      String?
   createdAt DateTime @default(now())
-  contact   Contact @relation(fields: [contactId, orgId], references: [id, orgId], onDelete: Cascade)
-  company   Company @relation(fields: [companyId, orgId], references: [id, orgId], onDelete: Cascade)
+  contact   Contact  @relation(fields: [contactId, orgId], references: [id, orgId], onDelete: Cascade)
+  company   Company  @relation(fields: [companyId, orgId], references: [id, orgId], onDelete: Cascade)
+
   @@id([contactId, companyId])
   @@index([companyId])
 }
+
 model Lead {
-  id           String   @id @default(uuid())
+  id           String    @id @default(uuid())
   orgId        String
   ownerId      String
   teamId       String?
@@ -135,46 +154,52 @@ model Lead {
   phone        String?
   source       String?
   company      String?
-  consent      Boolean  @default(false)
+  consent      Boolean   @default(false)
   consentAt    DateTime?
-  status       String   @default("NEW")
-  engagement   Int      @default(0)
+  status       String    @default("NEW")
+  engagement   Int       @default(0)
   score        Int?
   scoreExplain Json?
-  custom       Json     @default("{}")
-  revision     Int      @default(1)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  custom       Json      @default("{}")
+  revision     Int       @default(1)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
   @@unique([orgId, emailKey])
   @@index([orgId, ownerId])
   @@index([orgId, teamId])
   @@index([orgId, status])
 }
+
 model Pipeline {
-  id    String @id @default(uuid())
-  orgId String
-  name  String
+  id            String        @id @default(uuid())
+  orgId         String
+  name          String
   stages        Stage[]
   opportunities Opportunity[]
+
   @@unique([orgId, name])
   @@unique([id, orgId])
 }
+
 model Stage {
-  id          String  @id @default(uuid())
-  orgId       String
-  pipelineId  String
-  name        String
-  position    Int
-  probability Int
-  isWon       Boolean @default(false)
-  isLost      Boolean @default(false)
-  pipeline      Pipeline @relation(fields: [pipelineId, orgId], references: [id, orgId], onDelete: Cascade)
+  id            String        @id @default(uuid())
+  orgId         String
+  pipelineId    String
+  name          String
+  position      Int
+  probability   Int
+  isWon         Boolean       @default(false)
+  isLost        Boolean       @default(false)
+  pipeline      Pipeline      @relation(fields: [pipelineId, orgId], references: [id, orgId], onDelete: Cascade)
   opportunities Opportunity[]
+
   @@unique([pipelineId, name])
   @@unique([pipelineId, position])
 }
+
 model Opportunity {
-  id         String   @id @default(uuid())
+  id         String              @id @default(uuid())
   orgId      String
   ownerId    String
   teamId     String?
@@ -183,34 +208,39 @@ model Opportunity {
   companyId  String?
   contactId  String?
   title      String
-  amount     Decimal  @default(0) @db.Decimal(12, 2)
+  amount     Decimal             @default(0) @db.Decimal(12, 2)
   closeDate  DateTime?
-  custom     Json     @default("{}")
-  revision   Int      @default(1)
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
-  pipeline   Pipeline @relation(fields: [pipelineId], references: [id])
-  stage      Stage    @relation(fields: [stageId], references: [id])
-  company    Company? @relation(fields: [companyId], references: [id], onDelete: SetNull)
-  contact    Contact? @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  custom     Json                @default("{}")
+  revision   Int                 @default(1)
+  createdAt  DateTime            @default(now())
+  updatedAt  DateTime            @updatedAt
+  pipeline   Pipeline            @relation(fields: [pipelineId], references: [id])
+  stage      Stage               @relation(fields: [stageId], references: [id])
+  company    Company?            @relation(fields: [companyId, orgId], references: [id, orgId])
+  contact    Contact?            @relation(fields: [contactId, orgId], references: [id, orgId])
   members    OpportunityMember[]
   activities Activity[]
   tasks      Task[]
+
+  @@unique([id, orgId])
   @@index([orgId, stageId])
   @@index([orgId, ownerId])
-  @@unique([id, orgId])
   @@index([orgId, teamId])
 }
+
 model OpportunityMember {
   opportunityId String
   userId        String
   orgId         String
   opportunity   Opportunity @relation(fields: [opportunityId, orgId], references: [id, orgId], onDelete: Cascade)
+  user          User        @relation(fields: [userId, orgId], references: [id, orgId], onDelete: Cascade)
+
   @@id([opportunityId, userId])
   @@index([userId])
 }
+
 model Activity {
-  id            String   @id @default(uuid())
+  id            String       @id @default(uuid())
   orgId         String
   ownerId       String
   teamId        String?
@@ -220,29 +250,33 @@ model Activity {
   leadId        String?
   contactId     String?
   opportunityId String?
-  createdAt     DateTime @default(now())
+  createdAt     DateTime     @default(now())
   contact       Contact?     @relation(fields: [contactId], references: [id], onDelete: Cascade)
   opportunity   Opportunity? @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+
   @@index([orgId, opportunityId, createdAt])
   @@index([orgId, contactId, createdAt])
   @@index([orgId, leadId, createdAt])
 }
+
 model Task {
-  id            String   @id @default(uuid())
+  id            String       @id @default(uuid())
   orgId         String
   ownerId       String
   teamId        String?
   title         String
   dueAt         DateTime?
-  status        String   @default("OPEN")
-  source        String   @default("manual")
+  status        String       @default("OPEN")
+  source        String       @default("manual")
   opportunityId String?
   leadId        String?
-  createdAt     DateTime @default(now())
+  createdAt     DateTime     @default(now())
   opportunity   Opportunity? @relation(fields: [opportunityId], references: [id], onDelete: SetNull)
+
   @@index([orgId, ownerId, status])
   @@index([orgId, teamId])
 }
+
 model Share {
   id        String   @id @default(uuid())
   orgId     String
@@ -250,9 +284,11 @@ model Share {
   recordId  String
   userId    String
   createdAt DateTime @default(now())
+
   @@unique([entity, recordId, userId])
   @@index([orgId, userId, entity])
 }
+
 model CustomFieldDef {
   id     String @id @default(uuid())
   orgId  String
@@ -260,8 +296,10 @@ model CustomFieldDef {
   key    String
   label  String
   type   String
+
   @@unique([orgId, entity, key])
 }
+
 model ImportJob {
   id         String   @id @default(uuid())
   orgId      String
@@ -274,32 +312,37 @@ model ImportJob {
   invalid    Int
   report     Json
   createdAt  DateTime @default(now())
+
   @@unique([orgId, idemKey])
 }
+
 model AutomationRule {
-  id         String   @id @default(uuid())
+  id         String          @id @default(uuid())
   orgId      String
   name       String
   trigger    String
-  conditions Json     @default("[]")
+  conditions Json            @default("[]")
   action     Json
-  delayMs    Int      @default(0)
-  enabled    Boolean  @default(true)
-  createdAt  DateTime @default(now())
+  delayMs    Int             @default(0)
+  enabled    Boolean         @default(true)
+  createdAt  DateTime        @default(now())
   runs       AutomationRun[]
+
   @@index([orgId, trigger])
 }
+
 model AutomationRun {
-  id        String   @id @default(uuid())
+  id        String         @id @default(uuid())
   orgId     String
   ruleId    String
   eventKey  String
   status    String
-  depth     Int      @default(0)
+  depth     Int            @default(0)
   error     String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
   rule      AutomationRule @relation(fields: [ruleId], references: [id], onDelete: Cascade)
+
   @@unique([ruleId, eventKey])
   @@index([orgId, createdAt])
 }
@@ -312,14 +355,17 @@ model WebhookEvent {
   status    String
   payload   Json
   createdAt DateTime @default(now())
+
   @@unique([orgId, source, eventId])
 }
+
 model Integration {
-  id          String   @id @default(uuid())
+  id          String    @id @default(uuid())
   orgId       String
   kind        String
-  status      String   @default("SANDBOX")
+  status      String    @default("SANDBOX")
   lastEventAt DateTime?
   lastError   String?
+
   @@unique([orgId, kind])
 }

@@ -59,7 +59,7 @@ export function createApp() {
     if (!user || !(await verifyPw(p.data.password, user.passwordHash)))
       return res.status(401).json({ error: { code: "invalid_credentials", requestId: req.id } });
     const refresh = newRefresh();
-    await db.refreshToken.create({ data: { userId: user.id, tokenHash: hashToken(refresh), expiresAt: new Date(Date.now() + REFRESH_MS) } });
+    await db.refreshToken.create({ data: { userId: user.id, familyId: randomUUID(), tokenHash: hashToken(refresh), expiresAt: new Date(Date.now() + REFRESH_MS) } });
     await db.auditLog.create({ data: { orgId: user.orgId, userId: user.id, action: "login" } });
     res.json({ accessToken: sign({ sub: user.id, org: user.orgId, role: user.role, team: user.teamId }), refreshToken: refresh, user: { id: user.id, email: user.email, role: user.role } });
   });
@@ -68,18 +68,19 @@ export function createApp() {
     const t = z.object({ refreshToken: z.string().min(10).max(200) }).safeParse(req.body);
     if (!t.success) return res.status(400).json({ error: { code: "validation", requestId: req.id } });
     const rec = await db.refreshToken.findUnique({ where: { tokenHash: hashToken(t.data.refreshToken) }, include: { user: true } });
-    if (!rec || rec.revokedAt || rec.expiresAt < new Date()) return res.status(401).json({ error: { code: "invalid_refresh", requestId: req.id } });
+    if (!rec || rec.expiresAt < new Date()) return res.status(401).json({ error: { code: "invalid_refresh", requestId: req.id } });
+    if (rec.revokedAt) { await db.refreshToken.updateMany({ where: { familyId: rec.familyId, revokedAt: null }, data: { revokedAt: new Date() } }); return res.status(401).json({ error: { code: "refresh_family_revoked", requestId: req.id } }); }
     const next = newRefresh();
     await db.$transaction([
       db.refreshToken.update({ where: { id: rec.id }, data: { revokedAt: new Date() } }),
-      db.refreshToken.create({ data: { userId: rec.userId, tokenHash: hashToken(next), expiresAt: new Date(Date.now() + REFRESH_MS) } }),
+      db.refreshToken.create({ data: { userId: rec.userId, familyId: rec.familyId, tokenHash: hashToken(next), expiresAt: new Date(Date.now() + REFRESH_MS) } }),
     ]);
     const u = rec.user;
     res.json({ accessToken: sign({ sub: u.id, org: u.orgId, role: u.role, team: u.teamId }), refreshToken: next });
   });
   v1.post("/auth/logout", async (req, res) => {
     const t = z.object({ refreshToken: z.string().min(10).max(200) }).safeParse(req.body);
-    if (t.success) await db.refreshToken.updateMany({ where: { tokenHash: hashToken(t.data.refreshToken), revokedAt: null }, data: { revokedAt: new Date() } });
+    if (t.success) { const rec = await db.refreshToken.findUnique({ where: { tokenHash: hashToken(t.data.refreshToken) } }); if (rec) await db.refreshToken.updateMany({ where: { familyId: rec.familyId, revokedAt: null }, data: { revokedAt: new Date() } }); }
     res.status(204).end();
   });
   v1.get("/me", authenticate, (req, res) => res.json({ user: req.user }));

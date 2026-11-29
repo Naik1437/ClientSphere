@@ -357,6 +357,13 @@ Proposed repo: separate ClientSphere, Next.js/Express/FastAPI/PostgreSQL/Redis/B
 
 ## Evidence register
 
+### Phase 4/5 local verification (2026-11-29)
+- Refresh-token family revocation implemented in `apps/api/src/app.ts`; Prisma migration `20261129000000_refresh_family` adds family-wide reuse/logout revocation.
+- Tenant-safe composite foreign keys added for `OpportunityMember -> User` and optional `Opportunity -> Company/Contact` links; API typecheck passed after Prisma generation.
+- Web stack gap addressed: `@tanstack/react-query`, `zod`, ESLint, Vitest, and React Testing Library dependencies/configuration added; `npm run typecheck` and `npm run lint` pass in `apps/web`.
+- RTL/Vitest execution remains blocked by the managed sandbox rejecting esbuild access to `../../..`; no test count claimed for that suite.
+- Required `pip-audit` and `gitleaks` scans, transient retry injection test, Vercel account/quota validation, cloud provisioning, and public deployment remain unverified/blocked. No paid resources or confidential documents were published.
+
 Record real command, date/time, exit status, commit SHA, observed result and file/URL in the relevant row. Preserve original test artifacts in evidence/.
 
 ### Foundation evidence (Phase 1, 2026-11-29, commit e5dbd62)
