@@ -1,4 +1,6 @@
-export const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4006";
+// Vercel Services exposes the API at the same origin under /api. Docker/local
+// builds continue to provide an absolute NEXT_PUBLIC_API_URL.
+export const API = process.env.NEXT_PUBLIC_API_URL ?? "";
 export type Res<T = any> = { ok: boolean; status: number; data: T };
 
 const store = () => (typeof window === "undefined" ? null : window.sessionStorage);
