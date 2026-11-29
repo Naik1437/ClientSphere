@@ -39,7 +39,7 @@ describe("foundation", () => {
     const g = (await login("admin", "globex")).body.accessToken;
     const ua = (await request(app).get("/api/v1/users").set("Authorization", `Bearer ${a}`)).body.data;
     const ug = (await request(app).get("/api/v1/users").set("Authorization", `Bearer ${g}`)).body.data;
-    expect(ua.length).toBe(5); expect(ug.length).toBe(5);
+    expect(ua.length).toBe(6); expect(ug.length).toBe(6);
     expect(ua.every((u: { email: string }) => u.email.endsWith("@acme.example"))).toBe(true);
     expect(ug.every((u: { email: string }) => u.email.endsWith("@globex.example"))).toBe(true);
     // wrong-tenant credentials fail

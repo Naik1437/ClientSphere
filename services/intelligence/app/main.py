@@ -1,7 +1,11 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
-app = FastAPI(title="ClientSphere Intelligence", version="0.1.0")
+from app.csvimport import PreviewIn, preview
+from app.forecast import ForecastIn, forecast
+from app.scoring import LeadIn, score
+
+app = FastAPI(title="ClientSphere Intelligence", version="0.2.0")
 
 
 class Echo(BaseModel):
@@ -15,5 +19,22 @@ def health() -> dict:
 
 @app.post("/v1/echo")
 def echo(body: Echo) -> dict:
-    # Placeholder contract for later phases (CSV processing, scoring, forecasting).
     return {"echo": body.text}
+
+
+@app.post("/v1/score")
+def score_lead(body: LeadIn) -> dict:
+    return score(body)
+
+
+@app.post("/v1/forecast")
+def forecast_ep(body: ForecastIn) -> dict:
+    return forecast(body)
+
+
+@app.post("/v1/import/preview")
+def import_preview(body: PreviewIn) -> dict:
+    try:
+        return preview(body)
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e))

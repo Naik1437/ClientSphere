@@ -6,11 +6,15 @@ import { authenticate, hashToken, newRefresh, requireRole, sign, verifyPw } from
 import { cfg } from "./config.js";
 import { db, redis } from "./db.js";
 import { queue } from "./queue.js";
+import { crmRouter } from "./routes.js";
+import { HttpError } from "./policy.js";
+import { envInt, rateLimit } from "./rate.js";
 
 const REFRESH_MS = 7 * 864e5;
 export function createApp() {
   const app = express();
   app.disable("x-powered-by");
+  app.set("trust proxy", 1);
   app.use(cors({ origin: cfg.cors }));
   app.use(express.json({ limit: "100kb" }));
   app.use((req, res, next) => {
@@ -32,6 +36,8 @@ export function createApp() {
   });
 
   const v1 = express.Router();
+  v1.use(rateLimit("global", envInt("RATE_MAX", 300)));
+  v1.use("/auth/login", rateLimit("login", envInt("RATE_LOGIN_MAX", 20)));
   const login = z.object({ email: z.string().email().max(200), password: z.string().min(1).max(200), org: z.string().min(1).max(100) });
   v1.post("/auth/login", async (req, res) => {
     const p = login.safeParse(req.body);
@@ -79,10 +85,12 @@ export function createApp() {
     await queue().add("ping", { orgId: req.user!.org }, { jobId, attempts: 3, backoff: { type: "exponential", delay: 500 } });
     res.status(202).json({ jobId });
   });
+  v1.use(crmRouter());
   app.use("/api/v1", v1);
 
   app.use((req, res) => res.status(404).json({ error: { code: "not_found", requestId: req.id } }));
   app.use((err: unknown, req: Request, res: Response, _n: NextFunction) => {
+    if (err instanceof HttpError) return res.status(err.status).json({ error: { code: err.code, ...err.extra, requestId: req.id } });
     console.error(JSON.stringify({ level: "error", reqId: req.id, msg: err instanceof Error ? err.message : "unknown" }));
     res.status(500).json({ error: { code: "internal", requestId: req.id } });
   });
