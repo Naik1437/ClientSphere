@@ -357,6 +357,12 @@ Proposed repo: separate ClientSphere, Next.js/Express/FastAPI/PostgreSQL/Redis/B
 
 ## Evidence register
 
+### Targeted CI repair (2026-11-29)
+- `.github/workflows/ci.yml` now starts the real FastAPI intelligence container, waits for PostgreSQL/Redis/intelligence readiness, supplies CI-only `WEBHOOK_SECRET` and `INTELLIGENCE_URL`, builds/starts the BullMQ worker, and keeps API tests, security scans, and E2E enabled.
+- Frontend dependency repair: `postcss` 8.5.3 with npm override for nested Next dependency; `zod` 4.6.7. Production `npm audit --audit-level=high --omit=dev` returned 0 vulnerabilities.
+- Web checks executed: typecheck pass, ESLint pass, Vitest/RTL 1 test passed, Next production build passed.
+- API integration tests and GitHub Actions result were not executed locally because Docker is unavailable; must be verified by Actions after push.
+
 ### Phase 4/5 local verification (2026-11-29)
 - Refresh-token family revocation implemented in `apps/api/src/app.ts`; Prisma migration `20261129000000_refresh_family` adds family-wide reuse/logout revocation.
 - Tenant-safe composite foreign keys added for `OpportunityMember -> User` and optional `Opportunity -> Company/Contact` links; API typecheck passed after Prisma generation.

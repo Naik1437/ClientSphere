@@ -20,6 +20,9 @@ jobs:
     env:
       DATABASE_URL: postgresql://ci:ci_only@localhost:5432/ci
       REDIS_URL: redis://localhost:6379
+      INTELLIGENCE_URL: http://localhost:8006
+      WEBHOOK_SECRET: ci-only-webhook-secret-0123456789
+      CORS_ORIGIN: http://localhost:3006
       JWT_SECRET: ci-only-jwt-secret-not-for-prod-0000000
       JWT_REFRESH_SECRET: ci-only-refresh-secret-not-for-prod-00
       SEED_PASSWORD: Ci-Only-Seed-1!
@@ -29,11 +32,24 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm, cache-dependency-path: apps/api/package-lock.json }
       - run: npm ci
+      - name: Start FastAPI intelligence and wait for readiness
+        working-directory: .
+        run: |
+          docker compose up -d intelligence
+          for i in {1..30}; do curl --fail http://localhost:8006/health && break; sleep 2; done
+      - name: Wait for Redis and PostgreSQL
+        working-directory: .
+        run: |
+          for i in {1..30}; do (echo > /dev/tcp/127.0.0.1/5432) >/dev/null 2>&1 && (echo > /dev/tcp/127.0.0.1/6379) >/dev/null 2>&1 && break; sleep 2; done
       - run: npx prisma generate
       - run: npm run typecheck
       - run: npx prisma migrate deploy
       - run: npm run seed
+      - name: Start BullMQ worker
+        run: npm run build && nohup npm run worker > "$RUNNER_TEMP/clientsphere-worker.log" 2>&1 &
       - run: npm test
+      - if: failure()
+        run: docker compose logs --tail 100 intelligence || true; test -f "$RUNNER_TEMP/clientsphere-worker.log" && cat "$RUNNER_TEMP/clientsphere-worker.log" || true
   web:
     runs-on: ubuntu-latest
     timeout-minutes: 10
