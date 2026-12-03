@@ -1,6 +1,14 @@
 # ClientSphere
 
-Educational CRM (Next.js + Express + FastAPI + PostgreSQL/Prisma + Redis/BullMQ). Synthetic data only. Phase 1 = foundation.
+ClientSphere is an educational multi-tenant CRM covering contacts, companies, leads, opportunities, support and intelligence/analytics workflows (Next.js + Express + FastAPI + PostgreSQL/Prisma + Redis/BullMQ). Use synthetic data only.
+
+## Evaluator verification — 3 December 2026
+
+- **Verified baseline:** [GitHub Actions run 46257969069](https://github.com/Naik1437/ClientSphere/actions/runs/46257969069) passed on commit `14654ba`.
+- **Current checks:** [GitHub Actions](https://github.com/Naik1437/ClientSphere/actions).
+- Security scans, web build/typecheck, API migrations/seed/tests with PostgreSQL, Redis and intelligence, Python tests and integrated Playwright checks passed.
+- The commit has a successful Vercel deployment status. The [GitHub deploy-vercel run](https://github.com/Naik1437/ClientSphere/actions/runs/46258252218) did not execute its deployment step, and a verified full-stack public URL/remote worker is not established here. The deployment plan below is historical preparation, not proof of a live release.
+- The application uses sandbox integration adapters; independent review, external provider acceptance and complete assessment coverage remain separate.
 
 ## Ports
 web 3006 · api 4006 · intelligence 8006 · worker health 8086. Postgres and Redis publish **no** host ports.
@@ -27,7 +35,7 @@ Migrations + seed run in the `migrate` one-shot service. Seed users: `{rep,manag
 ## Layout
 `apps/web` · `apps/api` (Express, Prisma, worker) · `services/intelligence` (FastAPI) · `docs/DEPLOY_VERCEL.md`
 
-## Foundation design notes
+## Design notes and remaining limitations
 - Tenant isolation: `orgId` comes only from the signed JWT; every query filters by it; users unique per `(orgId, email)`.
 - Auth: 15 min access JWT, rotating 7-day refresh tokens stored as SHA-256 hashes, reuse rejected, logout revokes.
 - RBAC: deny-by-default `requireRole`. Five roles: SALES_REP, SALES_MANAGER, MARKETING, SUPPORT, ADMIN.
